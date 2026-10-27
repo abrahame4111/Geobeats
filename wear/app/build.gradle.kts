@@ -25,14 +25,14 @@ android {
         applicationId = "live.geobeats.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 5
-        versionName = "build 5"
+        versionCode = 6
+        versionName = "build 6"
 
         buildConfigField("String", "MAPBOX_TOKEN", "\"${cfg("EXPO_PUBLIC_MAPBOX_TOKEN")}\"")
         buildConfigField(
             "String",
             "BACKEND_URL",
-            "\"${cfg("EXPO_PUBLIC_BACKEND_URL", "https://geobeats-api.onrender.com")}\""
+            "\"${cfg("EXPO_PUBLIC_BACKEND_URL", "https://geobeats-api-0zag.onrender.com")}\""
         )
     }
 

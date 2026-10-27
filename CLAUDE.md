@@ -3,7 +3,7 @@
 ## What this repo is
 - `frontend/` – the **only** mobile app: Expo (SDK 54) + expo-router, React Native 0.81.
   Android package / iOS bundle id: `live.geobeats.app`. Purple theme (`#B026FF` on `#05050A`).
-- `backend/` – FastAPI + MongoDB, deployed on Render at `https://geobeats-api.onrender.com`.
+- `backend/` – FastAPI + MongoDB, deployed on Render at `https://geobeats-api-0zag.onrender.com`.
   It also serves the map WebView pages (`/api/mapbox.html`, `/api/map.html`).
 - `wear/` – native Kotlin Wear OS (Pixel Watch) companion: globe connecting screen + map. Separate Gradle
   project, not Expo. See `wear/README.md`.
@@ -12,11 +12,11 @@
 
 ## Configuration (never commit secrets)
 - Copy `frontend/.env.example` to `frontend/.env` (git-ignored). Expo inlines `EXPO_PUBLIC_*` at bundle time.
-  - `EXPO_PUBLIC_BACKEND_URL=https://geobeats-api.onrender.com`
+  - `EXPO_PUBLIC_BACKEND_URL=https://geobeats-api-0zag.onrender.com`
   - `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` – also returned by `GET /api/maps/key`
   - `EXPO_PUBLIC_MAPBOX_TOKEN` – public `pk.` token; without it the app falls back to the flat Google map
     instead of the 3D Mapbox globe.
-- Spotify redirect URI registered with Spotify: `https://geobeats-api.onrender.com/api/spotify/callback`
+- Spotify redirect URI registered with Spotify: `https://geobeats-api-0zag.onrender.com/api/spotify/callback`
 - Never put tokens, keys or `.env` contents in commits, docs or chat. Ask the user for a token; do not invent one.
   `scripts/security-secret-scan.py` and the `pr-safety` workflow check for this.
 
