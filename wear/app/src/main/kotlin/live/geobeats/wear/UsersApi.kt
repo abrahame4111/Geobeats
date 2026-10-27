@@ -14,6 +14,7 @@ data class OnlineUser(
     val lng: Double,
     val track: String?,
     val artist: String?,
+    val cover: String?,
     val playing: Boolean,
 )
 
@@ -53,6 +54,7 @@ object UsersApi {
                 lng = lng,
                 track = str(item, "name"),
                 artist = str(item?.optJSONArray("artists")?.optJSONObject(0), "name"),
+                cover = str(item?.optJSONObject("album")?.optJSONArray("images")?.optJSONObject(0), "url"),
                 playing = o.optBoolean("is_playing", false),
             )
         }

@@ -59,7 +59,7 @@ object MapStyle {
             featureCollection(FeatureCollection.fromFeatures(emptyList<Feature>()))
         }
         +heatmapLayer(HEAT_LAYER, USERS_SOURCE) {
-            maxZoom(13.0)
+            maxZoom(19.0)
             heatmapWeight(
                 Expression.interpolate(
                     Expression.linear(), Expression.get("weight"),
@@ -73,6 +73,9 @@ object MapStyle {
                     Expression.literal(0.0), Expression.literal(0.8),
                     Expression.literal(4.0), Expression.literal(1.4),
                     Expression.literal(9.0), Expression.literal(2.0),
+                    // Denser further in, so the hot (orange/red) core grows with the glow instead of staying a dot.
+                    Expression.literal(12.0), Expression.literal(2.6),
+                    Expression.literal(17.0), Expression.literal(4.0),
                 )
             )
             // cyan -> purple -> yellow -> orange -> red, as on the phone
@@ -94,7 +97,11 @@ object MapStyle {
                     Expression.literal(0.0), Expression.literal(12.0),
                     Expression.literal(4.0), Expression.literal(26.0),
                     Expression.literal(9.0), Expression.literal(44.0),
-                    Expression.literal(13.0), Expression.literal(70.0),
+                    // The glow keeps growing with the zoom all the way in (it is an area, so it should look bigger the
+                    // closer you are): from zoom 12 to max zoom it widens from ~56 to ~90 (heat radii are in dp, so
+                    // ~112 to ~180 px; the screen is 384 px). At max zoom it surrounds both the avatar and its pill.
+                    Expression.literal(12.0), Expression.literal(56.0),
+                    Expression.literal(17.0), Expression.literal(90.0),
                 )
             )
             heatmapOpacity(
@@ -102,8 +109,9 @@ object MapStyle {
                     Expression.linear(), Expression.zoom(),
                     Expression.literal(0.0), Expression.literal(0.95),
                     Expression.literal(9.0), Expression.literal(0.75),
-                    Expression.literal(12.0), Expression.literal(0.25),
-                    Expression.literal(13.0), Expression.literal(0.0),
+                    Expression.literal(12.0), Expression.literal(0.6),
+                    Expression.literal(16.0), Expression.literal(0.5),
+                    Expression.literal(19.0), Expression.literal(0.4),
                 )
             )
         }
@@ -174,7 +182,7 @@ object MapStyle {
 
             // Minimal map: land and water only. Labels, borders, roads and buildings are hidden;
             // the avatar annotation layers are ours and must stay visible.
-            val hide = !id.startsWith("mapbox-android") &&
+            val hide = !id.startsWith("mapbox-android") && !id.startsWith("geobeats-") &&
                 (type == "symbol" || type == "line" || type == "circle" ||
                     type == "fill-extrusion" || (type == "fill" && id.contains("building")))
             if (hide) set(id, "visibility", "none")
