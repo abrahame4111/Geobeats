@@ -5,6 +5,8 @@
   Android package / iOS bundle id: `live.geobeats.app`. Purple theme (`#B026FF` on `#05050A`).
 - `backend/` – FastAPI + MongoDB, deployed on Render at `https://geobeats-api.onrender.com`.
   It also serves the map WebView pages (`/api/mapbox.html`, `/api/map.html`).
+- `wear/` – native Kotlin Wear OS (Pixel Watch) companion: globe connecting screen + map. Separate Gradle
+  project, not Expo. See `wear/README.md`.
 - Do not look for or recreate any other app folder. The old `MusicNavigator*` / `MinimalRN` /
   `MusicNavSimple` React Native projects were deleted on purpose and must not be restored.
 

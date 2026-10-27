@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.GeoBeats" parent="@android:style/Theme.DeviceDefault">
+        <item name="android:windowBackground">#05050A</item>
+        <!-- The map needs every horizontal drag for panning, so the edge swipe-to-dismiss is off. -->
+        <item name="android:windowSwipeToDismiss">false</item>
+    </style>
+</resources>
