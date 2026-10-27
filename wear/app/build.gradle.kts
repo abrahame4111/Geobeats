@@ -25,8 +25,8 @@ android {
         applicationId = "live.geobeats.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 6
-        versionName = "build 6"
+        versionCode = 24
+        versionName = "build 24"
 
         buildConfigField("String", "MAPBOX_TOKEN", "\"${cfg("EXPO_PUBLIC_MAPBOX_TOKEN")}\"")
         buildConfigField(

@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
@@ -45,6 +46,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import com.mapbox.geojson.Point
+import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -133,6 +140,7 @@ class MainActivity : ComponentActivity() {
 
 private enum class Phase { Connecting, Map }
 
+
 /**
  * No login screen: the watch rides on the phone's session. It shows the purple globe with a short
  * "Connecting" overlay, and opens the map by itself once the paired phone is reachable.
@@ -158,6 +166,7 @@ fun GeoBeatsApp() {
     var users by remember { mutableStateOf(emptyList<OnlineUser>()) }
     var loadFailed by remember { mutableStateOf(false) }
     var selectedId by remember { mutableStateOf<String?>(null) }
+    var snapToken by remember { mutableStateOf(0) } // changes on every tap so tapping again re-snaps
     val selected = users.firstOrNull { it.id == selectedId }
 
     // Standalone sign-in: the watch holds its own Spotify session (no GeoBeats phone app needed).
@@ -230,13 +239,44 @@ fun GeoBeatsApp() {
         }
     }
 
+    // The now-playing pill is drawn into the avatar of whoever the map is centred on: the person
+    // you tapped, otherwise the one nearest the middle as you zoom in (which can be you: then it's
+    // your live Spotify track). It appears once zoomed in far enough (ZoomDesign.Z_PILL).
+    var zoom by remember { mutableStateOf(0.0) }
+    var snapUserId by remember { mutableStateOf<String?>(null) }
+    val pillUser = selected ?: users.firstOrNull { it.id == snapUserId }
+    val pill: PillSpec? = when {
+        zoom < ZoomDesign.Z_PILL || pillUser == null -> null
+        pillUser.id == session?.userId && myTrack != null -> PillSpec(
+            userId = pillUser.id,
+            track = myTrack!!.name,
+            artist = myTrack!!.artist,
+            cover = myTrack!!.cover,
+            playing = myTrack!!.playing,
+        )
+        else -> PillSpec(
+            userId = pillUser.id,
+            track = pillUser.track ?: "Not playing",
+            artist = listOfNotNull(pillUser.name, pillUser.artist).joinToString(" · "),
+            cover = pillUser.cover ?: pillUser.image.takeIf { it.isNotBlank() },
+            playing = pillUser.playing && pillUser.track != null,
+        )
+    }
+
     Box(Modifier.fillMaxSize().background(Neon.Void)) {
         GeoBeatsGlobe(
             modifier = Modifier.fillMaxSize(),
             interactive = phase == Phase.Map,
             users = users,
             avatars = avatars,
-            onUserTap = { selectedId = it.id },
+            // Tap an avatar to snap to them (zoom in, resting place, pill); tap them again to let go.
+            onUserTap = {
+                if (selectedId == it.id) selectedId = null else { selectedId = it.id; snapToken++ }
+            },
+            snapTo = selected?.let { FocusRequest(it.id, snapToken) },
+            onZoom = { zoom = it },
+            onSnapUser = { snapUserId = it },
+            pill = pill,
         )
 
         AnimatedVisibility(
@@ -267,13 +307,8 @@ fun GeoBeatsApp() {
             exit = fadeOut(),
         ) {
             MapHud(
-                selected = selected,
-                me = myTrack,
-                phone = phone,
                 signedIn = session != null,
                 signInMessage = signInMessage,
-                avatars = avatars,
-                onDismiss = { selectedId = null },
                 onSignIn = {
                     signInMessage = "Check your phone…"
                     SpotifyAuth.signIn(context) { result ->
@@ -295,117 +330,28 @@ private fun Wordmark(size: Int) {
 }
 
 /**
- * Overlay on the live map: just the now-playing pill at the bottom. It shows the tapped person's
- * track (tap the pill to dismiss), otherwise this phone's own track.
+ * Overlay on the live map: only the sign-in button. The now-playing pill is drawn into each
+ * person's avatar image on the map itself, so it can never drift away from the avatar.
  */
 @Composable
 private fun MapHud(
-    selected: OnlineUser?,
-    me: MyTrack?,
-    phone: PhoneState?,
     signedIn: Boolean,
     signInMessage: String?,
-    avatars: AvatarCache,
-    onDismiss: () -> Unit,
     onSignIn: () -> Unit,
 ) {
+    if (signedIn) return
     Box(Modifier.fillMaxSize()) {
-        if (!signedIn) {
-            BasicText(
-                text = signInMessage ?: "Sign in with Spotify",
-                style = TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 14.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(Neon.Purple.copy(alpha = 0.9f))
-                    .clickable(onClick = onSignIn)
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-            )
-            return@Box
-        }
-        if (selected == null && me != null) {
-            NowPlayingPill(
-                track = me.name,
-                artist = me.artist,
-                cover = me.cover,
-                playing = me.playing,
-                avatars = avatars,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
-            )
-            return@Box
-        }
-        if (selected != null) {
-            NowPlayingPill(
-                track = selected.track ?: "Not playing",
-                artist = listOfNotNull(selected.name, selected.artist).joinToString(" · "),
-                cover = selected.image.takeIf { it.isNotBlank() },
-                playing = selected.playing && selected.track != null,
-                avatars = avatars,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 14.dp)
-                    .clickable(onClick = onDismiss),
-            )
-            return@Box
-        }
-
-        val track = phone?.trackName
-        if (phone != null && track != null) {
-            NowPlayingPill(
-                track = track,
-                artist = phone.artist,
-                cover = phone.albumCover,
-                playing = phone.isPlaying,
-                avatars = avatars,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun NowPlayingPill(
-    track: String,
-    artist: String?,
-    cover: String?,
-    playing: Boolean,
-    avatars: AvatarCache,
-    modifier: Modifier = Modifier,
-) {
-    val art by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, cover) {
-        value = avatars.fetch(cover)?.asImageBitmap()
-    }
-    Row(
-        modifier
-            .clip(RoundedCornerShape(50))
-            .background(Neon.Card.copy(alpha = 0.92f))
-            .border(1.dp, SolidColor(Neon.Purple.copy(alpha = if (playing) 0.8f else 0.35f)), RoundedCornerShape(50))
-            .padding(start = 4.dp, end = 14.dp, top = 4.dp, bottom = 4.dp)
-            .alpha(if (playing) 1f else 0.7f),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(Modifier.size(26.dp).clip(CircleShape).background(Neon.Purple.copy(alpha = 0.3f))) {
-            art?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-        }
-        Column(Modifier.padding(end = 2.dp)) {
-            BasicText(
-                text = track,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-                modifier = Modifier.padding(0.dp),
-            )
-            if (!artist.isNullOrBlank()) {
-                BasicText(
-                    text = artist,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = TextStyle(color = Neon.Pink, fontSize = 9.sp),
-                )
-            }
-        }
+        BasicText(
+            text = signInMessage ?: "Sign in with Spotify",
+            style = TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 14.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Neon.Purple.copy(alpha = 0.9f))
+                .clickable(onClick = onSignIn)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+        )
     }
 }
 
