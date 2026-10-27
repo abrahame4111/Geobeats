@@ -16,7 +16,8 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@drawable/ic_globe"
+        android:roundIcon="@drawable/ic_globe"
         android:label="@string/app_name"
         android:theme="@style/Theme.GeoBeats">
 
@@ -28,6 +29,11 @@
         <meta-data
             android:name="com.google.android.wearable.standalone"
             android:value="true" />
+
+        <!-- Runs when the "Open map" notification is cleared: closes the app. -->
+        <receiver
+            android:name=".ExitReceiver"
+            android:exported="false" />
 
         <service
             android:name=".OngoingService"

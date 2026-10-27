@@ -99,9 +99,17 @@ class MainActivity : ComponentActivity() {
         },
     )
 
+    /** Asks once for permission to show the "Open map" notification; shows it as soon as it's granted. */
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) MapNotification.post(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(ambientObserver)
+        // As soon as the app is opened, put the "Open map" notification in the notification bar.
+        if (MapNotification.hasPermission(this)) MapNotification.post(this)
+        else notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent {
             GeoBeatsApp()
             // Low-power, burn-in-safe ambient face: just black.
