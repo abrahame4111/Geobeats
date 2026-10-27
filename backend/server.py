@@ -638,11 +638,17 @@ def _resolve_redirect_uri(request: Request) -> str:
 
 
 @api_router.get("/auth/login")
-async def spotify_login(request: Request, mobile_redirect: Optional[str] = Query(None)):
+async def spotify_login(
+    request: Request,
+    mobile_redirect: Optional[str] = Query(None),
+    redirect: bool = Query(False),
+):
     """
     Initiate Spotify OAuth flow.
     - If mobile_redirect is provided, encodes it in the OAuth state so the
       callback can redirect back to the mobile app deep link.
+    - mobile_redirect + redirect=1 sends the browser straight to Spotify instead of
+      returning JSON (the Wear OS watch opens this URL in the phone's browser).
     - Without mobile_redirect, redirects the browser straight to Spotify
       (used by web clients that open this URL in a popup or tab).
     """
@@ -666,7 +672,7 @@ async def spotify_login(request: Request, mobile_redirect: Optional[str] = Query
 
     auth_url = f"https://accounts.spotify.com/authorize?{urlencode(params)}"
 
-    if mobile_redirect:
+    if mobile_redirect and not redirect:
         # Return JSON so the mobile app can open the URL in WebBrowser
         return JSONResponse({"auth_url": auth_url})
 
@@ -677,7 +683,7 @@ async def spotify_login(request: Request, mobile_redirect: Optional[str] = Query
 # Keep legacy path so existing TestFlight builds still work
 @api_router.get("/spotify/login")
 async def spotify_login_legacy(request: Request, mobile_redirect: Optional[str] = Query(None)):
-    return await spotify_login(request, mobile_redirect=mobile_redirect)
+    return await spotify_login(request, mobile_redirect=mobile_redirect, redirect=False)
 
 
 @api_router.get("/auth/callback")

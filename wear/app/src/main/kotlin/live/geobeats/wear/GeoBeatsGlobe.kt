@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -26,8 +27,14 @@ import com.mapbox.maps.Style
 import com.mapbox.maps.plugin.animation.MapAnimationOptions.Companion.mapAnimationOptions
 import com.mapbox.maps.plugin.animation.camera
 import com.mapbox.maps.plugin.annotation.annotations
+import com.google.gson.JsonPrimitive
+import com.mapbox.maps.plugin.annotation.generated.OnPointAnnotationClickListener
 import com.mapbox.maps.plugin.annotation.generated.PointAnnotationOptions
 import com.mapbox.maps.plugin.annotation.generated.createPointAnnotationManager
+import com.mapbox.maps.plugin.attribution.attribution
+import com.mapbox.maps.plugin.compass.compass
+import com.mapbox.maps.plugin.logo.logo
+import com.mapbox.maps.plugin.scalebar.scalebar
 import com.mapbox.maps.plugin.gestures.OnMoveListener
 import com.mapbox.maps.plugin.gestures.OnScaleListener
 import com.mapbox.maps.plugin.gestures.gestures
@@ -53,6 +60,7 @@ fun GeoBeatsGlobe(
     interactive: Boolean,
     users: List<OnlineUser>,
     avatars: AvatarCache,
+    onUserTap: (OnlineUser) -> Unit = {},
 ) {
     val context = LocalContext.current
 
@@ -78,6 +86,11 @@ fun GeoBeatsGlobe(
     // ---- one-time setup: style, zoom limits, gesture listeners, zoom tracking ----
     LaunchedEffect(mapView) {
         val map = mapView.mapboxMap
+        // Bare map: the avatars are the only UI on it.
+        mapView.scalebar.enabled = false
+        mapView.compass.enabled = false
+        mapView.logo.enabled = false
+        mapView.attribution.enabled = false
         map.setBounds(CameraBoundsOptions.Builder().minZoom(0.5).maxZoom(19.0).build())
         map.loadStyle(MapStyle.content(), Style.OnStyleLoaded { style ->
             MapStyle.paint(style)
@@ -143,6 +156,15 @@ fun GeoBeatsGlobe(
         if (!styleReady) return@LaunchedEffect
         mapView.mapboxMap.getStyle { MapStyle.setUsers(it, users) }
     }
+    val currentUsers by rememberUpdatedState(users)
+    val currentOnTap by rememberUpdatedState(onUserTap)
+    LaunchedEffect(annotations) {
+        annotations.addClickListener(OnPointAnnotationClickListener { ann ->
+            val id = ann.getData()?.asString
+            currentUsers.firstOrNull { it.id == id }?.let(currentOnTap)
+            true
+        })
+    }
     LaunchedEffect(users, showAvatars) {
         annotations.deleteAll()
         if (!showAvatars) return@LaunchedEffect
@@ -154,6 +176,7 @@ fun GeoBeatsGlobe(
                 PointAnnotationOptions()
                     .withPoint(Point.fromLngLat(u.lng, u.lat))
                     .withIconImage(bmp)
+                    .withData(JsonPrimitive(u.id))
             }
         )
     }

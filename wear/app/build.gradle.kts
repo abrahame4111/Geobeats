@@ -25,8 +25,8 @@ android {
         applicationId = "live.geobeats.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 5
+        versionName = "build 5"
 
         buildConfigField("String", "MAPBOX_TOKEN", "\"${cfg("EXPO_PUBLIC_MAPBOX_TOKEN")}\"")
         buildConfigField(
@@ -63,6 +63,11 @@ dependencies {
     implementation("androidx.compose.animation:animation")
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.wear:wear:1.3.0") // AmbientLifecycleObserver
+    implementation("androidx.wear:wear-ongoing:1.0.0") // keeps the app resumable after the screen times out
+    implementation("androidx.wear:wear-phone-interactions:1.1.0") // RemoteAuthClient (sign in via phone browser)
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0") // WebSocket to the backend
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.0")
 

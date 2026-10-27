@@ -1,9 +1,17 @@
 package live.geobeats.wear
 
+import android.Manifest
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.WindowManager
+import androidx.wear.ambient.AmbientLifecycleObserver
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -56,10 +64,70 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 
+/** The screen stays on while the app is in use and is released after this long without input. */
+private const val IDLE_SLEEP_MS = 30_000L
+
 class MainActivity : ComponentActivity() {
+    private val handler = Handler(Looper.getMainLooper())
+    private val releaseScreen = Runnable {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    private var ambient by mutableStateOf(false)
+
+    /**
+     * Ambient-capable: when the screen times out the system dims this app instead of swapping in the
+     * watch face, so waking the watch lands back on GeoBeats.
+     */
+    private val ambientObserver = AmbientLifecycleObserver(
+        this,
+        object : AmbientLifecycleObserver.AmbientLifecycleCallback {
+            override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
+                ambient = true
+            }
+            override fun onExitAmbient() {
+                ambient = false
+                keepAwake()
+            }
+        },
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { GeoBeatsApp() }
+        lifecycle.addObserver(ambientObserver)
+        setContent {
+            GeoBeatsApp()
+            // Low-power, burn-in-safe ambient face: just black.
+            if (ambient) Box(Modifier.fillMaxSize().background(Color.Black))
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        keepAwake()
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(releaseScreen)
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        super.onPause()
+    }
+
+    /** Any touch or crown turn counts as activity and restarts the 30 s countdown. */
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        keepAwake()
+        return super.dispatchTouchEvent(ev)
+    }
+
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        keepAwake()
+        return super.dispatchGenericMotionEvent(ev)
+    }
+
+    private fun keepAwake() {
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        handler.removeCallbacks(releaseScreen)
+        handler.postDelayed(releaseScreen, IDLE_SLEEP_MS)
     }
 }
 
@@ -85,19 +153,69 @@ fun GeoBeatsApp() {
 
     var phase by remember { mutableStateOf(Phase.Connecting) }
     var phoneMissing by remember { mutableStateOf(false) }
+    var linked by remember { mutableStateOf(false) }
+    var skippedSignIn by remember { mutableStateOf(false) }
     var users by remember { mutableStateOf(emptyList<OnlineUser>()) }
     var loadFailed by remember { mutableStateOf(false) }
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    val selected = users.firstOrNull { it.id == selectedId }
 
-    // Wait for the paired phone (at least 2.5 s so the globe gets its moment), then open the map.
+    // Standalone sign-in: the watch holds its own Spotify session (no GeoBeats phone app needed).
+    val store = remember { SessionStore(context) }
+    val publisher = remember { Publisher(context, store) }
+    var session by remember { mutableStateOf(store.load()) }
+    var myTrack by remember { mutableStateOf<MyTrack?>(null) }
+    var signInMessage by remember { mutableStateOf<String?>(null) }
+    val locationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { granted ->
+        // With location allowed, run as an ongoing activity so the watch keeps GeoBeats open.
+        if (granted[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            granted[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        ) OngoingService.start(context)
+    }
+
+    // Once signed in, ask for location (needed to appear on the map) and notifications (needed for
+    // the ongoing-activity chip).
+    LaunchedEffect(session?.userId) {
+        if (session != null) {
+            locationPermission.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                )
+            )
+        }
+    }
+
+    // While the app is on screen and signed in: publish location + now-playing every 10 s.
+    LaunchedEffect(lifecycleOwner, session?.userId) {
+        val current = session ?: return@LaunchedEffect
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            // The store may hold a fresher token than `current` after an earlier refresh.
+            publisher.run(store.load() ?: current, onTrack = { myTrack = it }, onSession = { session = it })
+        }
+    }
+
+    // Wait for the paired phone (at least 3.6 s so the whole boot sequence plays), then mark it linked.
     LaunchedEffect(Unit) {
         val start = SystemClock.elapsedRealtime()
         while (!link.isPhoneConnected()) {
             if (SystemClock.elapsedRealtime() - start > 12_000) phoneMissing = true
             delay(1_500)
         }
-        val wait = 2_500 - (SystemClock.elapsedRealtime() - start)
+        val wait = 3_600 - (SystemClock.elapsedRealtime() - start)
         if (wait > 0) delay(wait)
-        phase = Phase.Map
+        linked = true
+    }
+
+    // Open the map once linked and signed in (or the user skipped sign-in).
+    LaunchedEffect(linked, session, skippedSignIn) {
+        if (linked && (session != null || skippedSignIn)) {
+            delay(600) // let the bar fill and "PHONE LINK ACTIVE" show
+            phase = Phase.Map
+        }
     }
 
     // Poll who's online. Starts during "connecting" too, which also wakes the backend host.
@@ -118,6 +236,7 @@ fun GeoBeatsApp() {
             interactive = phase == Phase.Map,
             users = users,
             avatars = avatars,
+            onUserTap = { selectedId = it.id },
         )
 
         AnimatedVisibility(
@@ -125,9 +244,20 @@ fun GeoBeatsApp() {
             enter = fadeIn(),
             exit = fadeOut(tween(700)),
         ) {
-            ConnectingOverlay(
+            BootOverlay(
+                linked = linked,
                 phoneMissing = phoneMissing,
-                onContinueAnyway = { phase = Phase.Map },
+                signedIn = session != null,
+                signInMessage = signInMessage,
+                onContinueAnyway = { linked = true },
+                onSignIn = {
+                    signInMessage = "CHECK YOUR PHONE…"
+                    SpotifyAuth.signIn(context) { result ->
+                        result.onSuccess { store.save(it); session = it; signInMessage = null }
+                            .onFailure { signInMessage = "FAILED · TAP TO RETRY" }
+                    }
+                },
+                onSkip = { skippedSignIn = true },
             )
         }
 
@@ -136,7 +266,22 @@ fun GeoBeatsApp() {
             enter = fadeIn(tween(700)),
             exit = fadeOut(),
         ) {
-            MapHud(users = users, loadFailed = loadFailed, phone = phone, avatars = avatars)
+            MapHud(
+                selected = selected,
+                me = myTrack,
+                phone = phone,
+                signedIn = session != null,
+                signInMessage = signInMessage,
+                avatars = avatars,
+                onDismiss = { selectedId = null },
+                onSignIn = {
+                    signInMessage = "Check your phone…"
+                    SpotifyAuth.signIn(context) { result ->
+                        result.onSuccess { store.save(it); session = it; signInMessage = null }
+                            .onFailure { signInMessage = "Sign-in failed. Tap to retry" }
+                    }
+                },
+            )
         }
     }
 }
@@ -149,75 +294,60 @@ private fun Wordmark(size: Int) {
     )
 }
 
-@Composable
-private fun ConnectingOverlay(phoneMissing: Boolean, onContinueAnyway: () -> Unit) {
-    val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(
-        initialValue = 0.4f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-        label = "pulseAlpha",
-    )
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    0f to Color(0xCC05050A),
-                    0.35f to Color.Transparent,
-                    0.7f to Color.Transparent,
-                    1f to Color(0xDD05050A),
-                )
-            )
-            .clickable(
-                enabled = phoneMissing,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onContinueAnyway,
-            ),
-    ) {
-        Box(Modifier.align(Alignment.TopCenter).padding(top = 26.dp)) { Wordmark(22) }
-        Column(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp, start = 28.dp, end = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            BasicText(
-                text = if (phoneMissing) "Can't reach your phone" else "Connecting to phone…",
-                style = TextStyle(
-                    color = Color.White.copy(alpha = if (phoneMissing) 0.9f else 0.85f * pulse),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center,
-                ),
-            )
-            if (phoneMissing) {
-                BasicText(
-                    text = "Tap to open the map anyway",
-                    style = TextStyle(color = Neon.Cyan, fontSize = 10.sp, textAlign = TextAlign.Center),
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-        }
-    }
-}
-
-/** Light overlay on the live map: wordmark + online count at the top, now-playing pill at the bottom. */
+/**
+ * Overlay on the live map: just the now-playing pill at the bottom. It shows the tapped person's
+ * track (tap the pill to dismiss), otherwise this phone's own track.
+ */
 @Composable
 private fun MapHud(
-    users: List<OnlineUser>,
-    loadFailed: Boolean,
+    selected: OnlineUser?,
+    me: MyTrack?,
     phone: PhoneState?,
+    signedIn: Boolean,
+    signInMessage: String?,
     avatars: AvatarCache,
+    onDismiss: () -> Unit,
+    onSignIn: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.align(Alignment.TopCenter).padding(top = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Wordmark(14)
+        if (!signedIn) {
             BasicText(
-                text = if (loadFailed && users.isEmpty()) "offline" else "${users.size} online",
-                style = TextStyle(color = Neon.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Medium),
+                text = signInMessage ?: "Sign in with Spotify",
+                style = TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 14.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Neon.Purple.copy(alpha = 0.9f))
+                    .clickable(onClick = onSignIn)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
             )
+            return@Box
+        }
+        if (selected == null && me != null) {
+            NowPlayingPill(
+                track = me.name,
+                artist = me.artist,
+                cover = me.cover,
+                playing = me.playing,
+                avatars = avatars,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
+            )
+            return@Box
+        }
+        if (selected != null) {
+            NowPlayingPill(
+                track = selected.track ?: "Not playing",
+                artist = listOfNotNull(selected.name, selected.artist).joinToString(" · "),
+                cover = selected.image.takeIf { it.isNotBlank() },
+                playing = selected.playing && selected.track != null,
+                avatars = avatars,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 14.dp)
+                    .clickable(onClick = onDismiss),
+            )
+            return@Box
         }
 
         val track = phone?.trackName

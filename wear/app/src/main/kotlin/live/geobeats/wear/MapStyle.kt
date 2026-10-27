@@ -172,36 +172,12 @@ object MapStyle {
                 if (id.contains("admin-1")) set(id, "line-color", BORDER)
             }
 
-            // buildings
-            if (id == "building" && type == "fill") set(id, "fill-color", BUILDING)
-
-            // labels
-            if (type == "symbol") {
-                when {
-                    id.contains("country") -> {
-                        set(id, "text-color", LABEL_COUNTRY)
-                        set(id, "text-halo-color", LABEL_STROKE)
-                        setNum(id, "text-halo-width", 2.0)
-                    }
-                    id.contains("settlement") || id.contains("place") || id.contains("state") ||
-                        id.contains("continent") -> {
-                        set(id, "text-color", LABEL)
-                        set(id, "text-halo-color", LABEL_STROKE)
-                        setNum(id, "text-halo-width", 2.0)
-                    }
-                    id.contains("road") -> {
-                        set(id, "text-color", LABEL_COUNTRY)
-                        set(id, "text-halo-color", LABEL_STROKE)
-                    }
-                    id.contains("poi") || id.contains("transit") || id.contains("airport") ->
-                        set(id, "visibility", "none")
-                    else -> {
-                        set(id, "text-color", LABEL_DIM)
-                        set(id, "text-halo-color", LABEL_STROKE)
-                    }
-                }
-            }
-            if (type == "circle" && id.contains("poi")) set(id, "visibility", "none")
+            // Minimal map: land and water only. Labels, borders, roads and buildings are hidden;
+            // the avatar annotation layers are ours and must stay visible.
+            val hide = !id.startsWith("mapbox-android") &&
+                (type == "symbol" || type == "line" || type == "circle" ||
+                    type == "fill-extrusion" || (type == "fill" && id.contains("building")))
+            if (hide) set(id, "visibility", "none")
         }
     }
 }

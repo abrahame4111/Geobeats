@@ -3,12 +3,12 @@
 ## Goal
 Native Kotlin + Jetpack Compose watch app that mirrors the phone app's look:
 1. **Connecting screen**: purple spinning Mapbox globe, GeoBeats gradient wordmark, pulsing "Connecting to phone…".
-2. **Map**, opened automatically once the paired phone is reachable. **There is no login screen** (the watch rides on the phone's session).
+2. **Map**, opened automatically once the paired phone is reachable. The watch is standalone: a "Sign in with Spotify" pill on the map runs Wear OS Remote Auth (login opens in the phone browser, no GeoBeats phone app needed), then `Publisher.kt` sends location + now-playing to the backend over the same WebSocket the phone uses.
    - one-finger scroll, pinch zoom, double-tap zoom, digital-crown zoom, rotation/pitch off
    - online people: heatmap while zoomed out, avatar bubbles at zoom >= 3.5 (same rule as the phone)
    - now-playing pill at the bottom, fed from the phone
 
-Do not add a login screen, friends, search, listen-along or any other phone feature unless asked.
+Do not add friends, search, listen-along or any other phone feature unless asked.
 
 ## Status (read this first)
 - The code was written **without an Android SDK and has never been compiled or run.** Job one is getting a green build.
