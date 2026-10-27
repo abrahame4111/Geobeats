@@ -129,7 +129,7 @@ If the button still spins, classify the failure:
 The Spotify app must include the production backend callback URL exactly:
 
 ```text
-https://geobeats-api.onrender.com/api/spotify/callback
+https://geobeats-api-0zag.onrender.com/api/spotify/callback
 ```
 
 Do not use `127.0.0.1` for TestFlight. Localhost only applies to local web/dev testing.
