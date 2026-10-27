@@ -642,6 +642,7 @@ async def spotify_login(
     request: Request,
     mobile_redirect: Optional[str] = Query(None),
     redirect: bool = Query(False),
+    wear_state: Optional[str] = Query(None, alias="state"),
 ):
     """
     Initiate Spotify OAuth flow.
@@ -656,7 +657,12 @@ async def spotify_login(
 
     state = ""
     if mobile_redirect:
-        state = base64.urlsafe_b64encode(mobile_redirect.encode()).decode()
+        payload = mobile_redirect
+        if redirect and wear_state:
+            # Wear OS Remote Auth sends its own `state`, which must come back unchanged on the
+            # final redirect or Google's relay page can't hand the result back to the watch.
+            payload = f"{mobile_redirect}\n{wear_state}"
+        state = base64.urlsafe_b64encode(payload.encode()).decode()
 
     redirect_uri = _resolve_redirect_uri(request)
 
@@ -683,7 +689,7 @@ async def spotify_login(
 # Keep legacy path so existing TestFlight builds still work
 @api_router.get("/spotify/login")
 async def spotify_login_legacy(request: Request, mobile_redirect: Optional[str] = Query(None)):
-    return await spotify_login(request, mobile_redirect=mobile_redirect, redirect=False)
+    return await spotify_login(request, mobile_redirect=mobile_redirect, redirect=False, wear_state=None)
 
 
 @api_router.get("/auth/callback")
@@ -759,6 +765,9 @@ async def spotify_callback(request: Request, code: str = Query(...), state: Opti
             if state:
                 try:
                     mobile_redirect = base64.urlsafe_b64decode(state.encode()).decode()
+                    if "\n" in mobile_redirect:
+                        mobile_redirect, wear_state = mobile_redirect.split("\n", 1)
+                        auth_params["state"] = wear_state
                     sep = "&" if "?" in mobile_redirect else "?"
                     redirect_url = f"{mobile_redirect}{sep}{ue(auth_params)}"
                     logger.info(f"Mobile OAuth redirect → {mobile_redirect}")
