@@ -39,4 +39,4 @@
 - There is no iOS project (it went through Expo/EAS and was removed with Expo).
 
 ## Builds
-Ask the user before starting any build, and number every build (next phone build: **109**; `versionCode` in `frontend/android/app/build.gradle`). Full rules: `CLAUDE.md` on the `main` branch.
+Ask the user before starting any build, and number every build (next phone build: **110**; `versionCode` in `frontend/android/app/build.gradle`). Full rules: `CLAUDE.md` on the `main` branch.
