@@ -181,9 +181,9 @@ export default function ListenersSheet({
                           {isMe ? " (you)" : ""}
                         </Text>
                         {isHost && !isMe ? (
-                          <View style={styles.hostPill}>
+                          <View style={styles.hostBadge}>
                             <Ionicons name="radio" size={9} color="#B026FF" />
-                            <Text style={styles.hostPillText}>HOST</Text>
+                            <Text style={styles.hostBadgeText}>HOST</Text>
                           </View>
                         ) : null}
                       </View>
@@ -290,8 +290,8 @@ const styles = StyleSheet.create({
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#12121A" },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 2 },
   name: { color: "#fff", fontSize: 14, fontWeight: "700", flexShrink: 1 },
-  hostPill: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, backgroundColor: "rgba(176,38,255,0.12)", borderWidth: 1, borderColor: "rgba(176,38,255,0.3)" },
-  hostPillText: { color: "#B026FF", fontSize: 9, fontWeight: "900", letterSpacing: 0.5 },
+  hostBadge: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, backgroundColor: "rgba(176,38,255,0.12)", borderWidth: 1, borderColor: "rgba(176,38,255,0.3)" },
+  hostBadgeText: { color: "#B026FF", fontSize: 9, fontWeight: "900", letterSpacing: 0.5 },
   track: { color: "rgba(255,255,255,0.5)", fontSize: 12 },
   actionBtn: {
     flexDirection: "row", alignItems: "center", gap: 4,
