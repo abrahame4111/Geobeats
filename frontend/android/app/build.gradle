@@ -88,8 +88,8 @@ android {
         applicationId "live.geobeats.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 107
-        versionName "1.0.1 (build 107)"
+        versionCode 108
+        versionName "1.0.1 (build 108)"
     }
     signingConfigs {
         debug {
