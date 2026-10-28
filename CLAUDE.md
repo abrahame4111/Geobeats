@@ -17,7 +17,7 @@ per part:
    build number it would be, and wait. Installing an APK that is already built is not a build.
 2. **Number every build.** Each build gets the next whole number, counted per app, and the number is shown in the app:
    - Phone app (`android`): `versionCode` and the `(build N)` in `versionName` in
-     `frontend/android/app/build.gradle`. Last numbered build: **112** (version 1.0.1), so the next one is **113**.
+     `frontend/android/app/build.gradle`. Last numbered build: **113** (version 1.0.1), so the next one is **114**.
    - Watch app (`wearos`): `versionCode` and `versionName = "build N"` in `wear/app/build.gradle.kts`.
      Last numbered build: **31**, so the next one is **32**.
 3. Bump the number in the same step as the build the user approved, never for a build that was not approved, and tell
