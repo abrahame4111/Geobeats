@@ -7,7 +7,7 @@ Native Kotlin + Jetpack Compose watch app. Not part of the Expo project: React N
 2. **Map** – opens by itself once the paired phone is reachable (min 2.5 s). No login: the watch uses the phone's session.
    - one-finger scroll, pinch zoom, double-tap zoom, **digital crown zoom**
    - online people: heatmap at globe scale, avatar bubbles once zoomed in (same rule as the phone: zoom ≥ 3.5)
-   - now-playing pill at the bottom, fed from the phone
+   - tap a person's icon: a song card with their Spotify track, artist and cover
 
 If no phone is found for 12 s, the screen says so and a tap opens the map anyway (online people still load directly from the backend).
 
@@ -34,7 +34,7 @@ The watch reads one Data Layer item. The phone app must write it (not implemente
 | bool | `is_playing` |
 | doubles | `lat`, `lng` (optional) |
 
-Without this item the watch still works; it just has no now-playing pill.
+Without this item the watch still works; it just shows no track for you.
 
 ## Not done / needs checking
 - **Never compiled or run.** It was written without an Android SDK. Expect small API/version fixes on first sync (Mapbox 11.33.0, AGP 8.9.1, Kotlin 2.1.21, Compose BOM 2025.05.01).

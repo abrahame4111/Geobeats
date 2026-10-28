@@ -6,10 +6,9 @@ package live.geobeats.wear
  * is one continuous scroll with no pops or jumps:
  *
  *  - the avatar grows smoothly from small (when avatars first appear) to its full size,
- *  - the person nearest the centre is pulled to the avatar's resting place as you zoom in,
- *  - the pill (their now-playing) appears once the avatar is close to full size.
+ *  - the person nearest the centre is pulled to the avatar's resting place as you zoom in.
  *
- * Layout comes from the sketch: an avatar high on the round screen, a wide pill beneath it.
+ * Layout comes from the sketch: an avatar high on the round screen.
  * All fractions are of the screen width (the watch screen is square in pixels).
  */
 object ZoomDesign {
@@ -23,27 +22,15 @@ object ZoomDesign {
     const val Z_SNAP_START = 6.0
 
 
-    /** The pill (now-playing) appears from here in. */
-    const val Z_PILL = 11.0
-
     /** Avatars are at full size, and the person is fully snapped to their resting place. */
     const val Z_FULL = 14.0
 
     // ---- layout, from the sketch (fractions of the screen width) ----
     const val AVATAR = 0.46f
-    const val PILL_W = 0.87f
-    const val PILL_H = 0.24f
-    /**
-     * Space between the avatar image and the pill. Slightly negative on purpose: the avatar image has a
-     * soft glow ~12 px wide around its ring, so a -6 px gap leaves ~6 px of clear space between the
-     * visible ring and the pill: close, but not touching.
-     */
-    const val GAP = -0.015f
 
     /**
      * Where the avatar's centre rests, measured from the top of the screen. The person's real
-     * location (the heat glow's centre) snaps to the middle of the screen; the avatar is drawn above
-     * it and the pill below it, so the glow is centred between them and the pair fits the screen.
+     * location (the heat glow's centre) snaps to the middle of the screen; the avatar is drawn above it.
      */
     const val REST_Y = 0.33f
 

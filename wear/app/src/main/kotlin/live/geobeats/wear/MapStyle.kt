@@ -99,7 +99,7 @@ object MapStyle {
                     Expression.literal(9.0), Expression.literal(44.0),
                     // The glow keeps growing with the zoom all the way in (it is an area, so it should look bigger the
                     // closer you are): from zoom 12 to max zoom it widens from ~56 to ~90 (heat radii are in dp, so
-                    // ~112 to ~180 px; the screen is 384 px). At max zoom it surrounds both the avatar and its pill.
+                    // ~112 to ~180 px; the screen is 384 px). At max zoom it surrounds the avatar.
                     Expression.literal(12.0), Expression.literal(56.0),
                     Expression.literal(17.0), Expression.literal(90.0),
                 )

@@ -3,10 +3,10 @@
 ## Goal
 Native Kotlin + Jetpack Compose watch app that mirrors the phone app's look:
 1. **Connecting screen**: purple spinning Mapbox globe, GeoBeats gradient wordmark, pulsing "Connecting to phone…".
-2. **Map**, opened automatically once the paired phone is reachable. The watch is standalone: a "Sign in with Spotify" pill on the map runs Wear OS Remote Auth (login opens in the phone browser, no GeoBeats phone app needed), then `Publisher.kt` sends location + now-playing to the backend over the same WebSocket the phone uses.
+2. **Map**, opened automatically once the paired phone is reachable. The watch is standalone: a "Sign in with Spotify" button on the map runs Wear OS Remote Auth (login opens in the phone browser, no GeoBeats phone app needed), then `Publisher.kt` sends location + now-playing to the backend over the same WebSocket the phone uses.
    - one-finger scroll, pinch zoom, double-tap zoom, digital-crown zoom, rotation/pitch off
    - online people: heatmap while zoomed out, avatar bubbles at zoom >= 3.5 (same rule as the phone)
-   - now-playing pill at the bottom, fed from the phone
+   - tap a person's icon: a song card (Reflective Card style) with their Spotify track, artist and cover; no pill under the icons
 
 Do not add friends, search, listen-along or any other phone feature unless asked.
 
@@ -23,7 +23,7 @@ wear/
   app/src/main/AndroidManifest.xml
   app/src/main/res/values/styles.xml   windowSwipeToDismiss=false (map needs every drag)
   app/src/main/kotlin/live/geobeats/wear/
-    MainActivity.kt     phases (Connecting -> Map), phone detection, polling, overlays, now-playing pill
+    MainActivity.kt     phases (Connecting -> Map), phone detection, polling, overlays, song card
     GeoBeatsGlobe.kt    the single MapView: globe, spin, gestures, crown zoom, heatmap + avatar annotations
     MapStyle.kt         dark-v11 + globe + purple atmosphere + neon repaint + heatmap (port of backend/server.py /api/mapbox.html)
     PhoneLink.kt        Wearable Data Layer: connected-node check + /geobeats/state reader
@@ -75,7 +75,7 @@ The watch reads one Wearable Data Layer item:
    - call it from the map screen when the current track / play state / location changes (and on app foreground)
    - requires a development build (`expo prebuild` + local Gradle build, **not Expo Go**); follow the Android steps in `../CLAUDE.md`
    - the phone and watch must share `applicationId` `live.geobeats.app` and be signed with the same key for release builds
-3. Test on a real Pixel Watch paired to the phone: auto-connect, now-playing pill, crown zoom, pinch.
+3. Test on a real Pixel Watch paired to the phone: auto-connect, song card on icon tap, crown zoom, pinch.
 4. Polish only after the above works: battery (stop polling when screen is off is already handled by lifecycle), tile/complication, tapping an avatar to show name and track.
 
 ## Rules

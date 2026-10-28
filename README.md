@@ -1,7 +1,7 @@
 # GeoBeats – Wear OS
 
 Native Kotlin + Jetpack Compose watch app (Pixel Watch): a globe connecting screen, then the live map with
-online listeners and a now-playing pill. Package `live.geobeats.app`.
+online listeners, with a song card when you tap one. Package `live.geobeats.app`.
 
 Other branches: `android` (phone app), `backend` (server), `ios` (placeholder). `main` only has the project overview.
 
