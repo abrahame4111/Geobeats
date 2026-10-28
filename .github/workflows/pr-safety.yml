@@ -2,22 +2,14 @@ name: PR safety
 
 on:
   pull_request:
-    branches:
-      - main
-      - master
-      - codex/ios-expo-port
   push:
-    branches:
-      - main
-      - master
-      - "codex/**"
 
 permissions:
   contents: read
 
 jobs:
   safety:
-    name: Secret scan and iOS checks
+    name: Secret scan and typecheck
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -37,11 +29,7 @@ jobs:
 
       - name: Install frontend dependencies
         working-directory: frontend
-        run: npm install --no-audit --no-fund
-
-      - name: Validate iOS config
-        working-directory: frontend
-        run: npm run test:ios-config --if-present
+        run: npm install --legacy-peer-deps --no-audit --no-fund
 
       - name: Typecheck frontend
         working-directory: frontend

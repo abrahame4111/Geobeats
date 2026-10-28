@@ -1,23 +1,14 @@
-# Geobeats
+# GeoBeats – Android
 
 Android app (React Native 0.81, no Expo): friends on a live map and what each is listening to on Spotify.
+Package: `live.geobeats.app`.
 
-Package: `live.geobeats.app`. `backend/` is the previous FastAPI + MongoDB backend, included temporarily for local testing while the backend is rebuilt.
+Other branches: `backend` (server), `wearos` (watch app), `ios` (placeholder). `main` only has the project overview.
 
-## Local testing
+## Build and run
 
-### 1. Backend (Python 3.11+, MongoDB running locally)
-
-```bash
-cd backend
-python3 -m venv ../.venv && ../.venv/bin/pip install -r requirements.txt
-cp .env.example .env     # add Spotify + Google Maps keys
-../.venv/bin/python -m uvicorn server:app --host 127.0.0.1 --port 8001
-```
-
-### 2. App
-
-Requirements: Node 20+, JDK 17, Android SDK (platform 36, build-tools 36.0.0), a device with USB debugging or an emulator.
+Requirements: Node 20+, JDK 17, Android SDK (platform 36, build-tools 36.0.0), a device with USB debugging or an
+emulator. The app talks to the backend at `https://geobeats-api-0zag.onrender.com` by default.
 
 ```bash
 cd frontend
@@ -27,7 +18,7 @@ npm start                # Metro
 npm run android          # build + install a debug build on the connected device
 ```
 
-USB device or emulator against a local backend:
+To run against a local backend (see the `backend` branch) on a USB device or emulator:
 
 ```bash
 adb reverse tcp:8081 tcp:8081   # Metro
@@ -37,10 +28,8 @@ adb reverse tcp:8001 tcp:8001   # backend
 ## Layout
 
 ```
-backend/           FastAPI API + WebSocket (temporary)
 frontend/App.tsx   navigation (Login, AuthSuccess, Map)
 frontend/src/      screens, components and API client
 frontend/android/  native Android project
 frontend/assets/   icons and store assets
-wear/              native Kotlin Wear OS companion
 ```
