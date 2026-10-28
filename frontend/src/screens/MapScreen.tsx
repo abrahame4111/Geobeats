@@ -33,6 +33,7 @@ import {
   getAccessToken,
   getCurrentlyPlaying,
   getDevices,
+  getThisDeviceId,
   getFriends,
   loadAuth,
   playerAction,
@@ -854,7 +855,11 @@ export default function MapScreen() {
       if (!shouldApply) return; // already in sync, do nothing
 
       if (sync.is_playing) {
-        await playerAction("play", auth, { track_uri: uri, position_ms: targetPos });
+        // Force it onto THIS phone. If the phone isn't in Spotify's device list, treat it like "no device" (below)
+        // so Spotify gets woken instead of the song starting on some other speaker.
+        const deviceId = await getThisDeviceId(auth);
+        if (!deviceId) throw new Error("404: No Spotify devices available - this phone is not listed");
+        await playerAction("play", auth, { track_uri: uri, position_ms: targetPos, device_id: deviceId });
         appliedSyncRef.current = {
           uri,
           is_playing: true,
@@ -1063,7 +1068,7 @@ export default function MapScreen() {
     if (!auth) return;
     try {
       if (myIsPlaying) await playerAction("pause", auth, {});
-      else await playerAction("play", auth, {});
+      else await playerAction("play", auth, { device_id: (await getThisDeviceId(auth)) || undefined });
     } catch {}
   };
   const handleNext = async () => { if (!auth) return; try { await playerAction("next", auth, {}); } catch {} };

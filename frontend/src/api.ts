@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Platform } from "react-native";
 
 const BACKEND_URL = process.env.BACKEND_URL as string;
 
@@ -160,6 +161,27 @@ export async function setRepeat(auth: StoredAuth, state: "off" | "track" | "cont
   });
 }
 
+/**
+ * The Spotify Connect id of THIS phone, so playback can be forced onto the device the app is being used on
+ * (otherwise Spotify plays on whatever device was last active, e.g. a speaker at home).
+ * Null when this phone isn't in Spotify's device list (Spotify asleep in the background).
+ */
+export async function getThisDeviceId(auth: StoredAuth): Promise<string | null> {
+  try {
+    const res: any = await getDevices(auth);
+    const devices: any[] = res?.devices || [];
+    const phones = devices.filter((d) => d?.id && String(d.type).toLowerCase() === "smartphone");
+    if (phones.length === 0) return null;
+    if (phones.length === 1) return phones[0].id;
+    // Several phones on the account: the one whose name matches this handset, else the active one.
+    const c: any = (Platform as any).constants || {};
+    const needles = [c.Model, c.Brand, c.Manufacturer].filter(Boolean).map((s: string) => String(s).toLowerCase());
+    const named = phones.find((d) => needles.some((n) => String(d.name || "").toLowerCase().includes(n)));
+    return (named || phones.find((d) => d.is_active) || phones[0]).id;
+  } catch {
+    return null;
+  }
+}
 export async function playNow(auth: StoredAuth, trackUri: string, deviceId?: string) {
   const t = await ensureFreshToken(auth);
   return api(`/api/spotify/play-now`, {

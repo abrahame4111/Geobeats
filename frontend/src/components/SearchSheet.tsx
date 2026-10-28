@@ -14,7 +14,7 @@ import {
   Easing,
 } from "react-native";
 import Ionicons from "react-native-vector-icons/Ionicons";
-import { addToQueue, playNow, searchTracks, setRepeat, StoredAuth, Friend, FriendsData } from "../api";
+import { addToQueue, getThisDeviceId, playNow, searchTracks, setRepeat, StoredAuth, Friend, FriendsData } from "../api";
 import PeopleSearch from "./PeopleSearch";
 
 type Track = {
@@ -281,7 +281,7 @@ export default function SearchSheet({
                 onPlayedNow?.(item);
                 try {
                   try { await setRepeat(auth, "off"); } catch {}
-                  await playNow(auth, item.uri);
+                  await playNow(auth, item.uri, (await getThisDeviceId(auth)) || undefined);
                   onQueued?.(item.uri);
                 } catch (e) {
                   console.warn("[play-now] failed", e);
