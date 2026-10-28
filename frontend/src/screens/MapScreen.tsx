@@ -610,7 +610,7 @@ export default function MapScreen() {
       Animated.timing(toastAnim, { toValue: 0, duration: 240, useNativeDriver: true }).start(({ finished }) => {
         if (finished) setToast(null);
       });
-    }, 2400);
+    }, 5000);
   };
 
   const toggleBroadcast = () => {
@@ -824,10 +824,10 @@ export default function MapScreen() {
   const applySync = async (force: boolean = false) => {
     if (!auth) return;
     const sync = pendingSyncRef.current;
-    if (!sync || !sync.track) return;
+    if (!sync || !sync.track) { console.log("[sync] skip: no track from the host"); return; }
     try {
       const uri = sync.track.item?.uri || sync.track.uri;
-      if (!uri) return;
+      if (!uri) { console.log("[sync] skip: the host's track has no Spotify uri"); return; }
       // Estimate current host position based on elapsed time since message timestamp
       const elapsed = Math.max(0, (Date.now() / 1000 - (sync.timestamp || Date.now() / 1000)) * 1000);
       const targetPos = Math.floor((sync.position_ms || 0) + (sync.is_playing ? elapsed : 0));
@@ -853,13 +853,16 @@ export default function MapScreen() {
         (sync.is_playing && drift > SYNC_DRIFT_THRESHOLD_MS);
 
       if (!shouldApply) return; // already in sync, do nothing
+      console.log("[sync] apply", uri, "playing=" + !!sync.is_playing, "pos=" + targetPos, "force=" + force);
 
       if (sync.is_playing) {
         // Force it onto THIS phone. If the phone isn't in Spotify's device list, treat it like "no device" (below)
         // so Spotify gets woken instead of the song starting on some other speaker.
         const deviceId = await getThisDeviceId(auth);
         if (!deviceId) throw new Error("404: No Spotify devices available - this phone is not listed");
+        console.log("[sync] play on device", deviceId);
         await playerAction("play", auth, { track_uri: uri, position_ms: targetPos, device_id: deviceId });
+        console.log("[sync] play ok");
         appliedSyncRef.current = {
           uri,
           is_playing: true,
@@ -878,6 +881,7 @@ export default function MapScreen() {
     } catch (e: any) {
       // Don't fail silently: the guest would see nothing happen after pressing JOIN.
       const msg = String(e?.message || e);
+      console.warn("[sync] failed:", msg);
       const toastOnce = (title: string, subtitle: string) => {
         if (Date.now() - lastSyncToastRef.current < 20_000) return;
         lastSyncToastRef.current = Date.now();

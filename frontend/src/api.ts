@@ -170,6 +170,7 @@ export async function getThisDeviceId(auth: StoredAuth): Promise<string | null> 
   try {
     const res: any = await getDevices(auth);
     const devices: any[] = res?.devices || [];
+    console.log("[devices]", JSON.stringify(devices.map((d) => ({ name: d.name, type: d.type, active: d.is_active, restricted: d.is_restricted }))));
     const phones = devices.filter((d) => d?.id && String(d.type).toLowerCase() === "smartphone");
     if (phones.length === 0) return null;
     if (phones.length === 1) return phones[0].id;
