@@ -673,7 +673,7 @@ export default function MapScreen() {
               await playerAction("pause", auth, {});
               setMyIsPlaying(false);
               // Aggressively reset local state so the listen-along card and
-              // marker pill update immediately, without waiting for the next
+              // map marker update immediately, without waiting for the next
               // 5s poll cycle. The next pull() will reconcile from Spotify.
               setMyTrack(null);
               showToast("PLAYBACK ENDED", "Queue finished — autoplay blocked", "live");
@@ -721,7 +721,7 @@ export default function MapScreen() {
         // (paused, stopped, or no active device) we keep showing it as
         // PAUSED for a grace window, but if it stays stopped for >15s we
         // fully clear the now-playing — locally AND for peers (so the song
-        // name disappears from the map pill everywhere).
+        // name disappears from the song card everywhere).
         if (playing && item) {
           notPlayingSinceRef.current = null;
           setMyTrack({ item });
@@ -893,7 +893,7 @@ export default function MapScreen() {
   // Send self identity to map so self-marker renders in secondary color
   const mapSelfId = auth?.user_id;
   // Offline friends → dimmed grey bubbles at their last-known spot with a
-  // "5 min ago · Song" pill. Live friends are already in usersMap; ghosted
+  // "5 min ago · Song" line. Live friends are already in usersMap; ghosted
   // friends come back with hidden=true / no coords and are skipped.
   const offlineFriendMarkers: MapMarker[] = useMemo(() => {
     return friendsData.friends
@@ -1039,7 +1039,7 @@ export default function MapScreen() {
 
   // ---- Song Radar (Shazam-style mic recognition) ----
   // When recognition succeeds, we synthesize a Spotify-shaped track object so
-  // existing rendering paths (marker pill, ListenAlongCard, peer broadcast)
+  // existing rendering paths (map marker, ListenAlongCard, peer broadcast)
   // light up identically. We tag it with `is_radar: true` so the
   // ListenAlongCard can suppress the "Listen Along" CTA — radar broadcasts
   // are observation-only (no synced playback).
@@ -1061,7 +1061,7 @@ export default function MapScreen() {
     const radarTrack = {
       is_radar: true,
       item: {
-        // Use just the song title in the marker pill — artist appears in card.
+        // Just the song title here; the artist is its own field.
         name: title,
         uri: r.spotify_uri || (r.shazam_id ? `shazam:${r.shazam_id}` : "shazam:radar"),
         external_urls: r.spotify_url ? { spotify: r.spotify_url } : undefined,
