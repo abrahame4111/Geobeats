@@ -31,7 +31,7 @@ wear/
     AvatarCache.kt      draws avatar bubbles (photo + purple neon ring) from profile images
     Neon.kt             palette
 ```
-The phone app lives in `../frontend` (Expo SDK 54, RN 0.81). Its design is the source of truth:
+The phone app lives on the `android` branch (`frontend/`, React Native 0.81, no Expo). Its design is the source of truth:
 `../frontend/app/index.tsx` (login/hero), `../frontend/app/map.tsx`, `../backend/server.py` (`/api/mapbox.html`, palette ~line 3009, fog ~3147, heatmap ~3158).
 
 ## Design rules
@@ -83,4 +83,4 @@ The watch reads one Wearable Data Layer item:
 - Do not touch the phone app's visual design.
 - No secrets in git; `scripts/security-secret-scan.py` and the `pr-safety` workflow check for this.
 - Do not recreate the old `MusicNavigator*` / `MinimalRN` / `MusicNavSimple` projects.
-- Work on branch `wear-os-app`; open a PR rather than pushing to `main`.
+- Work on branch `wearos` (feature branches off it are fine); `main` only holds the overview.
