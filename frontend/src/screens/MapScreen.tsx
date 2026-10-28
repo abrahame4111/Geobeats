@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   Animated,
   AppState,
+  Linking,
 } from "react-native";
 import { useRouter } from "../router";
 import * as Location from "../location";
@@ -63,6 +64,11 @@ export default function MapScreen() {
   const pullRef = useRef<(() => Promise<void>) | null>(null);
   const syncIntervalRef = useRef<any>(null);
   const pendingSyncRef = useRef<any>(null);
+  // Listen-along when Spotify is asleep on this phone (see applySync): set when there was no device to play on,
+  // so we retry as soon as the user comes back to the app after Spotify was opened.
+  const needsSpotifyRef = useRef(false);
+  const wakeTriesRef = useRef(0);
+  const lastSyncToastRef = useRef(0);
   // Tracks what we last actually applied to Spotify so we can suppress
   // redundant play() calls (which Spotify treats as full-restart and
   // causes the audio to stutter/cut out mid-song).
@@ -377,6 +383,8 @@ export default function MapScreen() {
           },
         }));
       } else if (data.type === "session:joined") {
+        needsSpotifyRef.current = false;
+        wakeTriesRef.current = 0;
         setHostId(data.host_id);
         setSyncStatus("syncing");
         pendingSyncRef.current = {
@@ -796,6 +804,11 @@ export default function MapScreen() {
       if (state === "active") {
         // Immediate re-poll so the player UI updates without waiting for next 5s tick
         pullRef.current?.();
+        // Back from waking Spotify for a listen-along: start the host's song now.
+        if (needsSpotifyRef.current && pendingSyncRef.current) {
+          needsSpotifyRef.current = false;
+          setTimeout(() => applySync(true), 1500);
+        }
       }
     });
     return () => sub.remove();
@@ -857,8 +870,30 @@ export default function MapScreen() {
           appliedPositionMs: targetPos,
         };
       }
-    } catch (e) {
-      // user may not have an active Spotify device; silent fail
+    } catch (e: any) {
+      // Don't fail silently: the guest would see nothing happen after pressing JOIN.
+      const msg = String(e?.message || e);
+      const toastOnce = (title: string, subtitle: string) => {
+        if (Date.now() - lastSyncToastRef.current < 20_000) return;
+        lastSyncToastRef.current = Date.now();
+        showToast(title, subtitle, "ghost");
+      };
+      if (/403|Premium/i.test(msg)) {
+        toastOnce("PREMIUM NEEDED", "Spotify Premium is required to listen along");
+      } else if (/404|No Spotify devices/i.test(msg)) {
+        // Spotify is open but idle in the background: Android drops idle phones from Spotify's device list, so
+        // there is nothing to play on. Open Spotify to wake it, then retry when the user comes back here.
+        needsSpotifyRef.current = true;
+        if (wakeTriesRef.current < 2) {
+          wakeTriesRef.current += 1;
+          toastOnce("OPEN SPOTIFY", "Spotify is asleep on this phone. Opening it - come back here and the song starts");
+          Linking.openURL("spotify://").catch(() =>
+            showToast("SPOTIFY NOT FOUND", "Install or open Spotify, then tap JOIN again", "ghost")
+          );
+        }
+      } else {
+        toastOnce("SYNC FAILED", "Couldn't start the song - try JOIN again");
+      }
     }
   };
 
@@ -988,6 +1023,8 @@ export default function MapScreen() {
       syncIntervalRef.current = null;
     }
     pendingSyncRef.current = null;
+    needsSpotifyRef.current = false;
+    wakeTriesRef.current = 0;
     appliedSyncRef.current = { uri: null, is_playing: false, appliedAt: 0, appliedPositionMs: 0 };
     setHostId(null);
     setSyncStatus("idle");
