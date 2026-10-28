@@ -25,8 +25,8 @@ android {
         applicationId = "live.geobeats.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 30
-        versionName = "build 30"
+        versionCode = 31
+        versionName = "build 31"
 
         // The Pixel Watch 2 is 32-bit ARM only; leaving out the other CPU types makes the APK ~4x smaller,
         // which matters because it is installed over Wi-Fi.

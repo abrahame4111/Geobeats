@@ -10,7 +10,7 @@ This branch (`wearos`) is only the watch app in `wear/`. Read `wear/CLAUDE.md` f
 - Do not recreate the old `MusicNavigator*` / `MinimalRN` / `MusicNavSimple` projects.
 
 ## Builds
-Ask the user before starting any build, and number every build (next watch build: **31**; `versionCode` in `wear/app/build.gradle.kts`). Full rules: `CLAUDE.md` on the `main` branch.
+Ask the user before starting any build, and number every build (next watch build: **32**; `versionCode` in `wear/app/build.gradle.kts`). Full rules: `CLAUDE.md` on the `main` branch.
 
 ## Watch facts (Pixel Watch 2)
 - **No WebView on the watch.** Anything drawn with a WebView crashes the app on launch; use Compose (see `PixelBlast.kt`, `AsciiGlitchText.kt`, `SongCard.kt`).
