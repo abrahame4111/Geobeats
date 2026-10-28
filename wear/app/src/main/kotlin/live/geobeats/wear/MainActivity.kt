@@ -174,7 +174,6 @@ fun GeoBeatsApp() {
     var users by remember { mutableStateOf(emptyList<OnlineUser>()) }
     var loadFailed by remember { mutableStateOf(false) }
     var selectedId by remember { mutableStateOf<String?>(null) }
-    var snapToken by remember { mutableStateOf(0) } // changes on every tap so tapping again re-snaps
     val selected = users.firstOrNull { it.id == selectedId }
 
     // Standalone sign-in: the watch holds its own Spotify session (no GeoBeats phone app needed).
@@ -254,44 +253,14 @@ fun GeoBeatsApp() {
         }
     }
 
-    // The now-playing pill is drawn into the avatar of whoever the map is centred on: the person
-    // you tapped, otherwise the one nearest the middle as you zoom in (which can be you: then it's
-    // your live Spotify track). It appears once zoomed in far enough (ZoomDesign.Z_PILL).
-    var zoom by remember { mutableStateOf(0.0) }
-    var snapUserId by remember { mutableStateOf<String?>(null) }
-    val pillUser = selected ?: users.firstOrNull { it.id == snapUserId }
-    val pill: PillSpec? = when {
-        zoom < ZoomDesign.Z_PILL || pillUser == null -> null
-        pillUser.id == session?.userId && myTrack != null -> PillSpec(
-            userId = pillUser.id,
-            track = myTrack!!.name,
-            artist = myTrack!!.artist,
-            cover = myTrack!!.cover,
-            playing = myTrack!!.playing,
-        )
-        else -> PillSpec(
-            userId = pillUser.id,
-            track = pillUser.track ?: "Not playing",
-            artist = listOfNotNull(pillUser.name, pillUser.artist).joinToString(" · "),
-            cover = pillUser.cover ?: pillUser.image.takeIf { it.isNotBlank() },
-            playing = pillUser.playing && pillUser.track != null,
-        )
-    }
-
     Box(Modifier.fillMaxSize().background(Neon.Void)) {
         GeoBeatsGlobe(
             modifier = Modifier.fillMaxSize(),
             interactive = phase == Phase.Map,
             users = users,
             avatars = avatars,
-            // Tap an avatar to snap to them (zoom in, resting place, pill); tap them again to let go.
-            onUserTap = {
-                if (selectedId == it.id) selectedId = null else { selectedId = it.id; snapToken++ }
-            },
-            snapTo = selected?.let { FocusRequest(it.id, snapToken) },
-            onZoom = { zoom = it },
-            onSnapUser = { snapUserId = it },
-            pill = pill,
+            // Tap someone's icon to open their song card.
+            onUserTap = { selectedId = it.id },
         )
 
         AnimatedVisibility(
@@ -333,6 +302,19 @@ fun GeoBeatsApp() {
                 },
             )
         }
+
+        // Song card for the tapped person (their icon on the map); tap outside it to close.
+        selected?.let { u ->
+            val mine = u.id == session?.userId && myTrack != null
+            SongCardOverlay(
+                title = if (mine) myTrack!!.name else u.track,
+                artist = if (mine) myTrack!!.artist else u.artist,
+                cover = if (mine) myTrack!!.cover else u.cover,
+                user = u.name,
+                playing = if (mine) myTrack!!.playing else u.playing && u.track != null,
+                onDismiss = { selectedId = null },
+            )
+        }
     }
 }
 
@@ -345,8 +327,8 @@ private fun Wordmark(size: Int) {
 }
 
 /**
- * Overlay on the live map: only the sign-in button. The now-playing pill is drawn into each
- * person's avatar image on the map itself, so it can never drift away from the avatar.
+ * Overlay on the live map: only the sign-in button. Each person is just their icon; the song shows in the
+ * card that opens when you tap it.
  */
 @Composable
 private fun MapHud(

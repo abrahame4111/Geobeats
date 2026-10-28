@@ -1,11 +1,5 @@
 package live.geobeats.wear
 
-import android.annotation.SuppressLint
-import android.view.View
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
@@ -39,11 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.webkit.WebViewAssetLoader
 import kotlinx.coroutines.delay
-
-private const val ASSET_HOST = "appassets.androidplatform.net"
 
 // Same PixelBlast settings as the phone app's login screen (frontend/src/screens/LoginScreen.tsx).
 private const val PIXEL_BLAST_QUERY =
@@ -85,8 +75,8 @@ fun BootOverlay(
             .clickable(enabled = phoneMissing && !linked, onClick = onContinueAnyway),
         contentAlignment = Alignment.Center,
     ) {
-        BootWebView("pixelblast.html", PIXEL_BLAST_QUERY, Modifier.fillMaxSize())
-        BootWebView("asciitext.html", ASCII_TEXT_QUERY, Modifier.fillMaxWidth(0.9f).height(96.dp))
+        AssetWebView("pixelblast.html", PIXEL_BLAST_QUERY, Modifier.fillMaxSize())
+        AssetWebView("asciitext.html", ASCII_TEXT_QUERY, Modifier.fillMaxWidth(0.9f).height(96.dp))
 
         // The only button: signs in through the paired phone (Spotify); shown until signed in.
         AnimatedVisibility(
@@ -95,39 +85,6 @@ fun BootOverlay(
             enter = fadeIn(tween(250)) + slideInVertically(tween(250)) { it / 2 },
         ) { NeonButton(signInMessage ?: "LINK TO PHONE", primary = true, onClick = onSignIn) }
     }
-}
-
-/** A transparent, non-interactive WebView showing one of the bundled effect pages. */
-@SuppressLint("SetJavaScriptEnabled")
-@Composable
-private fun BootWebView(page: String, query: String, modifier: Modifier) {
-    AndroidView(
-        modifier = modifier,
-        factory = { ctx ->
-            // Serves assets/ over https://appassets.androidplatform.net/ so the pages can use ES modules.
-            val assets = WebViewAssetLoader.Builder()
-                .setDomain(ASSET_HOST)
-                .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(ctx))
-                .build()
-            WebView(ctx).apply {
-                setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                isVerticalScrollBarEnabled = false
-                isHorizontalScrollBarEnabled = false
-                overScrollMode = View.OVER_SCROLL_NEVER
-                isClickable = false
-                isFocusable = false
-                settings.javaScriptEnabled = true
-                settings.allowFileAccess = false
-                settings.allowContentAccess = false
-                webViewClient = object : WebViewClient() {
-                    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                        assets.shouldInterceptRequest(request.url)
-                }
-                loadUrl("https://$ASSET_HOST/assets/boot/$page?$query")
-            }
-        },
-        onRelease = { it.destroy() },
-    )
 }
 
 @Composable

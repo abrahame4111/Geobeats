@@ -91,8 +91,6 @@ fun GeoBeatsGlobe(
     onZoom: (Double) -> Unit = {},
     /** Told which person the map is currently centred on (null = nobody close enough). */
     onSnapUser: (String?) -> Unit = {},
-    /** Now-playing pill drawn into this person's avatar image (null = no pill). */
-    pill: PillSpec? = null,
     /** A tapped person to snap to; null when nobody is selected. */
     snapTo: FocusRequest? = null,
 ) {
@@ -295,34 +293,25 @@ fun GeoBeatsGlobe(
             true
         })
     }
-    LaunchedEffect(users, showAvatars, pill) {
+    LaunchedEffect(users, showAvatars) {
         if (!showAvatars) {
             annotations.deleteAll(); live.list = emptyList(); live.fraction = -1.0
             return@LaunchedEffect
         }
         val bubbles = coroutineScope {
-            users.take(MAX_AVATARS).map { u ->
-                async {
-                    if (pill != null && pill.userId == u.id) u to avatars.bubbleWithPill(u, pill)
-                    else u to PillBubble(avatars.bubbleFor(u), null)
-                }
-            }.awaitAll()
+            users.take(MAX_AVATARS).map { u -> async { u to avatars.bubbleFor(u) } }.awaitAll()
         }
         val fraction = ZoomDesign.iconFraction(mapView.mapboxMap.cameraState.zoom)
         // Built before the old markers are removed, so nothing blinks while the images load.
         annotations.deleteAll()
         live.list = annotations.create(
-            bubbles.map { (u, b) ->
-                // Drawn once at full size; the map scales it with the zoom. With a pill, the image
-                // is nudged down so the avatar's centre (not the image's) sits on the person.
-                val opts = PointAnnotationOptions()
+            bubbles.map { (u, bitmap) ->
+                // Just the person's icon, centred on them. Drawn once at full size; the map scales it with the zoom.
+                PointAnnotationOptions()
                     .withPoint(Point.fromLngLat(u.lng, u.lat))
-                    .withIconImage(b.bitmap)
+                    .withIconImage(bitmap)
                     .withIconSize(avatars.iconScale * fraction)
                     .withData(JsonPrimitive(u.id))
-                    // The person with the pill is drawn in front of everyone else.
-                    .withSymbolSortKey(if (pill?.userId == u.id) 1.0 else 0.0)
-                b.offsetY?.let { opts.withIconOffset(listOf(0.0, it)) } ?: opts
             }
         )
         live.fraction = fraction
