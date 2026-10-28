@@ -312,6 +312,7 @@ fun GeoBeatsApp() {
                 cover = if (mine) myTrack!!.cover else u.cover,
                 user = u.name,
                 playing = if (mine) myTrack!!.playing else u.playing && u.track != null,
+                avatars = avatars,
                 onDismiss = { selectedId = null },
             )
         }

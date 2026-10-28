@@ -25,8 +25,12 @@ android {
         applicationId = "live.geobeats.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 27
-        versionName = "build 27"
+        versionCode = 28
+        versionName = "build 28"
+
+        // The Pixel Watch 2 is 32-bit ARM only; leaving out the other CPU types makes the APK ~4x smaller,
+        // which matters because it is installed over Wi-Fi.
+        ndk { abiFilters += listOf("armeabi-v7a") }
 
         buildConfigField("String", "MAPBOX_TOKEN", "\"${cfg("MAPBOX_TOKEN")}\"")
         buildConfigField(
@@ -49,10 +53,19 @@ android {
         jvmTarget = "17"
     }
 
+    // Keep the watch APK small, since it is installed over Wi-Fi: R8 shrinks the code (the Mapbox and Play
+    // services libraries are most of it) and native libraries are stored compressed inside the APK.
+    // Install the release build on the watch; it is signed with the debug key, for testing.
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("debug")
         }
+    }
+    packaging {
+        jniLibs { useLegacyPackaging = true }
     }
 }
 
@@ -67,7 +80,6 @@ dependencies {
     implementation("androidx.wear:wear-phone-interactions:1.1.0") // RemoteAuthClient (sign in via phone browser)
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0") // WebSocket to the backend
-    implementation("androidx.webkit:webkit:1.12.1") // serves the bundled boot-screen pages (assets/boot)
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.0")
 

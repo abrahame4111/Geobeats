@@ -10,4 +10,4 @@ This branch (`wearos`) is only the watch app in `wear/`. Read `wear/CLAUDE.md` f
 - Do not recreate the old `MusicNavigator*` / `MinimalRN` / `MusicNavSimple` projects.
 
 ## Builds
-Ask the user before starting any build, and number every build (next watch build: **28**; `versionCode` in `wear/app/build.gradle.kts`). Full rules: `CLAUDE.md` on the `main` branch.
+Ask the user before starting any build, and number every build (next watch build: **29**; `versionCode` in `wear/app/build.gradle.kts`). Full rules: `CLAUDE.md` on the `main` branch.

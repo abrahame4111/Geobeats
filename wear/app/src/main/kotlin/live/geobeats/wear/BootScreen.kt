@@ -35,20 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-// Same PixelBlast settings as the phone app's login screen (frontend/src/screens/LoginScreen.tsx).
-private const val PIXEL_BLAST_QUERY =
-    "variant=circle&pixelSize=4&color=%23B026FF&patternScale=2.5&patternDensity=1.6&pixelSizeJitter=0.6" +
-        "&enableRipples=1&rippleSpeed=0.5&rippleThickness=0.14&rippleIntensityScale=2" +
-        "&liquid=1&liquidStrength=0.15&liquidRadius=1.4&liquidWobbleSpeed=5.5&speed=0.55&edgeFade=0"
-
-// Same glitchy ASCII "GeoBeats" as the phone app's login screen, with a smaller glyph size for the watch.
-private const val ASCII_TEXT_QUERY =
-    "text=GeoBeats&asciiFontSize=5&textFontSize=200&textColor=%23fdf9f3&planeBaseHeight=8&enableWaves=1"
-
 /**
- * Loading screen: the phone app's PixelBlast background with the glitching ASCII "GeoBeats" wordmark in the
- * middle, and nothing else. Both effects are the phone app's own web pages (same code as
- * backend /api/pixelblast.html and /api/asciitext.html), bundled in assets/boot so they also run offline.
+ * Loading screen: a Pixel Blast style dot background with the glitching ASCII "GeoBeats" wordmark in the
+ * middle, and nothing else. Both are drawn natively (PixelBlast.kt, AsciiGlitchText.kt): the watch has no WebView.
  *
  * The only thing on top is one "LINK TO PHONE" button (Spotify sign-in through the paired phone) until the
  * user is signed in. Tapping the screen still continues when no phone can be found. [onSkip] is unused now.
@@ -75,8 +64,8 @@ fun BootOverlay(
             .clickable(enabled = phoneMissing && !linked, onClick = onContinueAnyway),
         contentAlignment = Alignment.Center,
     ) {
-        AssetWebView("pixelblast.html", PIXEL_BLAST_QUERY, Modifier.fillMaxSize())
-        AssetWebView("asciitext.html", ASCII_TEXT_QUERY, Modifier.fillMaxWidth(0.9f).height(96.dp))
+        PixelBlastBackground(Modifier.fillMaxSize())
+        AsciiGlitchText("GeoBeats", Modifier.fillMaxWidth(0.9f).height(110.dp))
 
         // The only button: signs in through the paired phone (Spotify); shown until signed in.
         AnimatedVisibility(
