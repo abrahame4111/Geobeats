@@ -2467,7 +2467,7 @@ async def mapbox_html(token: str, style: str = "geobeats"):
     transition: opacity 0.35s ease;
   }}
   /* Inner wrapper that we scale based on zoom. transform-origin at the
-     bottom means as we shrink, the avatar collapses *down* onto the pill
+     bottom means as we shrink, the avatar collapses *down* onto its pin
      (which is anchored at the lat/lng), so the marker visually rests on
      the user's actual location at low zoom. */
   .bubble-inner {{
@@ -2489,31 +2489,12 @@ async def mapbox_html(token: str, style: str = "geobeats"):
     width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;
     background: #1a0a24;
   }}
-  .pill {{
-    margin-top: 4px;
-    background: rgba(0,0,0,0.78);
-    color: #fff;
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-    font-family: -apple-system, sans-serif;
-    max-width: 160px;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    border: 1px solid rgba(176,38,255,0.6);
-    display: flex; align-items: center; gap: 6px;
-  }}
-  .pill .dot {{ width: 6px; height: 6px; border-radius: 50%; background:#B026FF; box-shadow: 0 0 6px #B026FF; flex-shrink: 0; }}
-  .pill.paused {{ border-color: rgba(255,255,255,0.18); color: rgba(255,255,255,0.72); }}
-  .pill.paused .dot {{ background: rgba(255,255,255,0.4); box-shadow: none; }}
   .self .avatar-wrap {{ background: linear-gradient(135deg, #00E5FF, #B026FF); box-shadow: 0 6px 24px rgba(0,229,255,0.55); }}
   .host .avatar-wrap {{ background: linear-gradient(135deg, #FF1493, #B026FF); box-shadow: 0 6px 24px rgba(255,20,147,0.6); }}
   /* Offline friend: dimmed grey bubble showing their last-known spot */
   .offline .bubble-inner {{ opacity: 0.78; }}
   .offline .avatar-wrap {{ background: linear-gradient(135deg, #7a7a8c, #3a3a4a); box-shadow: 0 4px 14px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.06); }}
   .offline .avatar-wrap img {{ filter: grayscale(1) brightness(0.85); }}
-  .offline .pill {{ background: rgba(18,18,26,0.88); border-color: rgba(255,255,255,0.16); color: rgba(255,255,255,0.7); }}
-  .offline .pill .dot {{ background: rgba(255,255,255,0.35); box-shadow: none; }}
 
   /* ===== Profile Cluster (Life360-style for both 2 AND 3+ users) =====
      A unified white rounded pill that holds 2 (side-by-side, touching)
@@ -2622,24 +2603,8 @@ async def mapbox_html(token: str, style: str = "geobeats"):
     const el = document.createElement('div');
     el.className = 'bubble' + (u.isSelf ? ' self' : '') + (u.host_session ? ' host' : '') + (u.offline ? ' offline' : '');
     const img = u.profile_image || ('https://placehold.co/100x100/1a0a24/B026FF?text=' + encodeURIComponent((u.display_name||'?').slice(0,1)));
-    // current_track may arrive in two shapes:
-    //  1) From local Spotify poll (self):  {{ item: {{ name, artists }} }}
-    //  2) From server WS broadcast (others): {{ name, artists }} or {{ item: {{ name, artists }} }}
-    const ct = u.current_track || {{}};
-    const trackObj = ct.item || ct;
-    const trackName = trackObj && trackObj.name ? String(trackObj.name) : '';
-    const artistName = trackObj && Array.isArray(trackObj.artists) && trackObj.artists.length ? String(trackObj.artists[0].name || '') : '';
-    let trackLabel = artistName ? (trackName + ' — ' + artistName) : trackName;
-    if (u.offline) {{
-      // Offline friend: "5 min ago · Song Name"
-      const ago = u.last_seen_label ? String(u.last_seen_label) : 'offline';
-      trackLabel = trackName ? (ago + ' · ' + trackName) : ago;
-    }}
-    const safeLabel = trackLabel.replace(/[<>&]/g, '');
-    const isPaused = !!safeLabel && u.is_playing === false && !u.offline;
     el.innerHTML = '<div class="bubble-inner">' +
                    '<div class="avatar-wrap"><img src="'+img+'" onerror="this.src=\\'https://placehold.co/100x100/1a0a24/B026FF?text=?\\'" /></div>' +
-                   (safeLabel ? '<div class="pill'+(isPaused?' paused':'')+'"><span class="dot"></span><span>'+safeLabel+'</span></div>' : '') +
                    '</div>';
     el.addEventListener('click', () => post({{ type: 'marker:click', user_id: u.user_id }}));
     return el;
@@ -3320,9 +3285,6 @@ async def map_html(key: str):
   .avatar-wrap.hosting {{ background: linear-gradient(135deg, #B026FF, #00FFE0); }}
   .avatar-wrap.paused {{ background: rgba(255,255,255,0.25); }}
   .avatar {{ width: 50px; height: 50px; border-radius: 50%; background-size: cover; background-position: center; background-color: #12121A; box-sizing: border-box; }}
-  .pill {{ margin-top: 6px; max-width: 160px; padding: 4px 10px; background: rgba(0,0,0,0.75); border: 1px solid rgba(255,255,255,0.1); border-radius: 999px; color: #fff; font: 600 11px -apple-system, BlinkMacSystemFont, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }}
-  .pill .dot {{ width:6px; height:6px; border-radius:50%; background:#B026FF; box-shadow:0 0 6px #B026FF;}}
-  .pill.paused .dot {{ background: rgba(255,255,255,0.35); box-shadow:none; }}
   @keyframes pulse {{ 0%,100% {{ transform: scale(1); }} 50% {{ transform: scale(1.08); }} }}
 </style>
 </head><body>
@@ -3484,7 +3446,7 @@ async def map_html(key: str):
     const img = u.profile_image || '';
     const classes = ['avatar-wrap'];
     if (self) classes.push('self'); else if (hosting) classes.push('hosting'); else if (!playing) classes.push('paused');
-    marker.__el.innerHTML = '<div class="'+classes.join(' ')+'"><div class="avatar" style="background-image:url('+img+')"></div></div>' + (title && playing ? '<div class="pill"><span class="dot"></span><span>'+escapeHtml(title)+'</span></div>' : '');
+    marker.__el.innerHTML = '<div class="'+classes.join(' ')+'"><div class="avatar" style="background-image:url('+img+')"></div></div>';
   }}
   function escapeHtml(s){{ return (s||'').replace(/[&<>"']/g,c=>({{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}}[c])); }}
   function removeMarker(uid){{ if(markers[uid]){{ markers[uid].setMap(null); delete markers[uid]; }} }}
