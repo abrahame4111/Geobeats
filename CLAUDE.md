@@ -37,3 +37,6 @@
 ## Known issues
 - `GET /api/friends…` returned HTTP 500 from Render during the last device test.
 - There is no iOS project (it went through Expo/EAS and was removed with Expo).
+
+## Builds
+Ask the user before starting any build, and number every build (next phone build: **106**; `versionCode` in `frontend/android/app/build.gradle`). Full rules: `CLAUDE.md` on the `main` branch.
