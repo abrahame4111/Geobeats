@@ -247,6 +247,17 @@ function buildHtml(apiKey: string): string {
 </html>`;
 }
 
+const HIDE_PILL_JS = `
+  (function () {
+    try {
+      var s = document.createElement('style');
+      s.textContent = '.bubble .pill { display: none !important; }';
+      (document.head || document.documentElement).appendChild(s);
+    } catch (e) {}
+    true;
+  })();
+`;
+
 function SoundMapViewInner({ apiKey, markers, myLocation, onMarkerPress, onClusterPress, mapStyle = "geobeats" }: Props, ref: React.Ref<SoundMapHandle>) {
   const mapUrl = useMemo(() => {
     const base = (process.env.BACKEND_URL as string) || "";
@@ -354,6 +365,9 @@ function SoundMapViewInner({ apiKey, markers, myLocation, onMarkerPress, onClust
         originWhitelist={["*"]}
         source={{ uri: mapUrl }}
         onMessage={(e: WebViewMessageEvent) => handleMessage(e.nativeEvent.data)}
+        // Map markers are just the person's icon: hide the now-playing pill under it (the song shows in the card
+        // that opens when the icon is tapped).
+        injectedJavaScriptBeforeContentLoaded={HIDE_PILL_JS}
         javaScriptEnabled
         domStorageEnabled
         mixedContentMode="always"

@@ -4,7 +4,10 @@ export type PageParams = Record<string, string | number | boolean | undefined>;
  * URL of one of the effect pages bundled in the app (android/app/src/main/assets/boot), so they run offline.
  * Booleans become 1/0; undefined values are left out.
  */
-export function bootPageUrl(page: "pixelblast.html" | "asciitext.html", params: PageParams): string {
+export function bootPageUrl(
+  page: "pixelblast.html" | "asciitext.html" | "reflectivecard.html",
+  params: PageParams
+): string {
   const qs = Object.entries(params)
     .filter(([, v]) => v !== undefined)
     .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(typeof v === "boolean" ? (v ? "1" : "0") : String(v))}`)
