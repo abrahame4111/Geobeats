@@ -41,9 +41,10 @@ DEBUG_TOKEN = os.environ.get('DEBUG_TOKEN')
 # user's marker. This is what fixes "song stays on the map after it stopped" -
 # previously nothing ever expired this field.
 STALE_SONG_SECONDS = int(os.environ.get('STALE_SONG_SECONDS', '90'))
-# How long a user can go without any update before we consider them offline
-# and drop them (covers apps killed/backgrounded without a clean disconnect).
-STALE_USER_SECONDS = int(os.environ.get('STALE_USER_SECONDS', '180'))
+# How long a person's icon stays on the map after their last update. The icon deliberately OUTLIVES the app being
+# closed or sent to the background (their last known spot stays until this runs out); it is removed sooner only by
+# ghost mode or an explicit sign-out.
+STALE_USER_SECONDS = int(os.environ.get('STALE_USER_SECONDS', '43200'))  # 12 hours
 
 logging.basicConfig(
     level=logging.INFO,
@@ -255,7 +256,7 @@ class ConnectionManager:
 
         await self.live_users.update_one(
             {"user_id": user_id},
-            {"$set": {"connected_at": now_iso(), "instance_id": INSTANCE_ID}},
+            {"$set": {"connected_at": now_iso(), "instance_id": INSTANCE_ID, "connected": True}},
             upsert=True,
         )
 
@@ -283,12 +284,21 @@ class ConnectionManager:
             "online_users": online_users,
         })
 
-    async def disconnect(self, user_id: str):
+    async def disconnect(self, user_id: str, keep_presence: bool = False):
+        """keep_presence=True: the app went away (closed, backgrounded, network lost): the socket is dropped but
+        their icon stays on the map at the last known spot (see STALE_USER_SECONDS). False: remove them entirely
+        (explicit sign-out, expiry)."""
         if user_id in self.active_connections:
             del self.active_connections[user_id]
             logger.info(f"[{INSTANCE_ID}] ❌ User {user_id} disconnected locally. Remaining local: {len(self.active_connections)}")
 
-        await self.live_users.delete_one({"user_id": user_id})
+        if keep_presence:
+            await self.live_users.update_one(
+                {"user_id": user_id},
+                {"$set": {"connected": False, "disconnected_at": now_iso()}},
+            )
+        else:
+            await self.live_users.delete_one({"user_id": user_id})
         await self.end_hosted_session(user_id)
         await listen_together_manager.leave_session(user_id)
 
@@ -476,8 +486,8 @@ class ConnectionManager:
     async def _expire_stale_loop(self):
         """
         Background sweep: clears song info that hasn't been refreshed in
-        STALE_SONG_SECONDS, and drops users who've gone fully silent for
-        STALE_USER_SECONDS (covers apps killed without a clean WS close).
+        STALE_SONG_SECONDS, and finally drops icons nobody has updated for
+        STALE_USER_SECONDS (12 h by default; people who closed the app stay on the map until then).
         This is the direct fix for bug #1 - previously nothing ever expired.
         """
         while True:
@@ -1373,10 +1383,10 @@ async def websocket_endpoint(websocket: WebSocket, user_id: str):
 
     except WebSocketDisconnect:
         logger.info(f"[{INSTANCE_ID}] 🔌 WebSocket disconnect detected for {user_id}")
-        await manager.disconnect(user_id)
+        await manager.disconnect(user_id, keep_presence=True)
     except Exception as e:
         logger.error(f"[{INSTANCE_ID}] ❌ WebSocket error for user {user_id}: {e}")
-        await manager.disconnect(user_id)
+        await manager.disconnect(user_id, keep_presence=True)
 
 
 # ---------------------------------------------------------------------------
