@@ -1344,8 +1344,12 @@ export default function MapScreen() {
           setFocusedClusterIds(null);
         }}
         onFlyTo={(_uid, lat, lng) => {
-          // Smoothly fly to the selected user's pin and close the sheet
+          // Smoothly fly to the selected user's pin (the sheet closes in onOpenUser)
           mapRef.current?.centerOn(lat, lng, 14);
+        }}
+        onOpenUser={(uid) => {
+          // Tapping a person's name opens their song card, with the JOIN button on it
+          setSelectedUserId(uid);
           setListenersOpen(false);
           setFocusedClusterIds(null);
         }}

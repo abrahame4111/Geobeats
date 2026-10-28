@@ -35,6 +35,8 @@ type Props = {
   /** Fly the map to the given user's lat/lng. The sheet typically closes
    *  itself afterwards so the camera move is visible. */
   onFlyTo?: (userId: string, lat: number, lng: number) => void;
+  /** Open this person's song card (tapping their row). */
+  onOpenUser?: (userId: string) => void;
 };
 
 function trackInfo(ct: any) {
@@ -57,6 +59,7 @@ export default function ListenersSheet({
   onListenAlong,
   onLeaveSession,
   onFlyTo,
+  onOpenUser,
 }: Props) {
   const [tab, setTab] = useState<"listeners" | "queue">("listeners");
   const [queue, setQueue] = useState<any[]>([]);
@@ -163,11 +166,11 @@ export default function ListenersSheet({
                   <TouchableOpacity
                     style={styles.flyToTap}
                     activeOpacity={0.7}
-                    disabled={typeof item.lat !== "number" || typeof item.lng !== "number"}
                     onPress={() => {
                       if (typeof item.lat === "number" && typeof item.lng === "number") {
                         onFlyTo?.(item.user_id, item.lat, item.lng);
                       }
+                      onOpenUser?.(item.user_id);
                     }}
                   >
                     <Image

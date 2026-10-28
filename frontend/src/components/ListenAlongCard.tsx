@@ -117,8 +117,10 @@ export default function ListenAlongCard({ user, onClose, onListenAlong, onReact,
   const offline = !!user.offline;
   const isPlaying = !!user.is_playing && !!t && !offline;
   const isRadar = !!t?.isRadar;
-  // Radar broadcasts have no synced playback — suppress the Listen Along CTA.
-  const showButton = isPlaying && !isActiveSession && !isSelf && !isRadar;
+  // The JOIN button sits on the card for any other person who is online. It is enabled while they are playing a
+  // synced track (radar broadcasts have no synced playback, so it stays disabled for those).
+  const showJoin = !isSelf && !offline && !isActiveSession;
+  const canJoin = isPlaying && !isRadar;
   const showReactions = isPlaying && !isSelf && !!onReact;
   const statusLabel = offline
     ? `Last seen ${user.last_seen_label || "offline"}`
@@ -156,7 +158,34 @@ export default function ListenAlongCard({ user, onClose, onListenAlong, onReact,
               <ActivityIndicator size="small" color="rgba(176,38,255,0.8)" />
             </View>
           ) : null}
+
         </View>
+
+        {/* JOIN / LEAVE: on the card, overlapping its bottom edge */}
+        {showJoin ? (
+          <TouchableOpacity
+            style={[styles.join, (!canJoin || busy) && styles.joinDisabled]}
+            onPress={onListenAlong}
+            disabled={!canJoin || busy}
+            testID="listen-along-cta"
+            activeOpacity={0.85}
+          >
+            {busy ? (
+              <ActivityIndicator color="#000" />
+            ) : (
+              <>
+                <Ionicons name="headset" size={18} color="#05050A" />
+                <Text style={styles.joinText}>JOIN</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        ) : null}
+        {isActiveSession ? (
+          <TouchableOpacity style={[styles.join, styles.leave]} onPress={onClose} testID="leave-session-cta" activeOpacity={0.85}>
+            <Ionicons name="stop-circle" size={18} color="#fff" />
+            <Text style={[styles.joinText, { color: "#fff" }]}>LEAVE</Text>
+          </TouchableOpacity>
+        ) : null}
 
         {showReactions ? (
           <View style={styles.reactionRow} testID="reaction-row">
@@ -175,24 +204,6 @@ export default function ListenAlongCard({ user, onClose, onListenAlong, onReact,
           </View>
         ) : null}
 
-        {showButton ? (
-          <TouchableOpacity
-            style={[styles.cta, busy && styles.ctaDisabled]}
-            onPress={onListenAlong}
-            disabled={busy}
-            testID="listen-along-cta"
-            activeOpacity={0.85}
-          >
-            {busy ? (
-              <ActivityIndicator color="#000" />
-            ) : (
-              <>
-                <Ionicons name="headset" size={22} color="#000" />
-                <Text style={styles.ctaText}>LISTEN ALONG</Text>
-              </>
-            )}
-          </TouchableOpacity>
-        ) : null}
       </View>
 
       <TouchableOpacity style={styles.close} onPress={onClose} testID="close-card-button" hitSlop={12}>
@@ -232,16 +243,26 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   reactionEmoji: { fontSize: 22 },
-  cta: {
+  // Centred under the card and pulled up so it overlaps the card's bottom edge.
+  join: {
+    marginTop: -40,
+    zIndex: 2,
+    minWidth: 128,
+    height: 44,
     backgroundColor: "#B026FF",
-    borderRadius: 999,
-    paddingVertical: 14,
-    paddingHorizontal: 32,
+    borderRadius: 22,
+    paddingHorizontal: 26,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
+    gap: 8,
+    shadowColor: "#B026FF",
+    shadowOpacity: 0.6,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
   },
-  ctaDisabled: { opacity: 0.4 },
-  ctaText: { color: "#000", fontWeight: "900", fontSize: 15, letterSpacing: 1 },
+  joinDisabled: { opacity: 0.45 },
+  leave: { backgroundColor: "#FF1493" },
+  joinText: { color: "#05050A", fontWeight: "900", fontSize: 15, letterSpacing: 1 },
 });
