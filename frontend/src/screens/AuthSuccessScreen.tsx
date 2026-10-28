@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ActivityIndicator, Platform } from "react-native";
-import { useRouter, useLocalSearchParams } from "expo-router";
-import { saveAuth } from "../src/api";
+import { useRoute } from "@react-navigation/native";
+import { useRouter } from "../router";
+import { saveAuth } from "../api";
 
 export default function AuthSuccess() {
   const router = useRouter();
-  const params = useLocalSearchParams<{
+  // Query params of geobeats://auth-success?access_token=... (see linking config in App.tsx)
+  const params = (useRoute().params ?? {}) as {
     access_token?: string;
     refresh_token?: string;
     expires_in?: string;
@@ -14,7 +16,7 @@ export default function AuthSuccess() {
     profile_image?: string;
     product?: string;
     error?: string;
-  }>();
+  };
   const [msg, setMsg] = useState("Connecting to Spotify…");
 
   useEffect(() => {

@@ -5,18 +5,15 @@ import {
   StyleSheet,
   ActivityIndicator,
   Platform,
+  Linking,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
-import * as Linking from "expo-linking";
-import { Ionicons } from "@expo/vector-icons";
-import { getLoginUrl, loadAuth, saveAuth, StoredAuth } from "../src/api";
-import PixelBlastBackground from "../src/components/PixelBlastBackground";
-import ASCIIText from "../src/components/ASCIIText";
-import StarBorder from "../src/components/StarBorder";
-
-WebBrowser.maybeCompleteAuthSession();
+import { useRouter } from "../router";
+import Ionicons from "react-native-vector-icons/Ionicons";
+import { getLoginUrl, loadAuth, saveAuth, StoredAuth } from "../api";
+import PixelBlastBackground from "../components/PixelBlastBackground";
+import ASCIIText from "../components/ASCIIText";
+import StarBorder from "../components/StarBorder";
 
 export default function Login() {
   const router = useRouter();
@@ -107,25 +104,10 @@ export default function Login() {
           }
         }, 800);
       } else {
-        // Mobile / Expo Go – open in-app browser and capture redirect
-        const redirectUri = Linking.createURL("auth-success");
-        const url = await getLoginUrl({ mobile_redirect: redirectUri });
-        const result = await WebBrowser.openAuthSessionAsync(url, redirectUri, {
-          showInRecents: true,
-        });
-        if (result.type === "success" && (result as any).url) {
-          const parsed = parseTokenUrl((result as any).url);
-          if (parsed) {
-            await saveAuth(parsed);
-            router.replace("/map");
-            return;
-          }
-          setErr("Auth response missing tokens");
-        } else if (result.type === "cancel" || result.type === "dismiss") {
-          setErr(null);
-        } else {
-          setErr("Login was cancelled");
-        }
+        // Android: sign in in the system browser. The backend redirects back to
+        // geobeats://auth-success?..., which App.tsx routes to the AuthSuccess screen.
+        const url = await getLoginUrl({ mobile_redirect: "geobeats://auth-success" });
+        await Linking.openURL(url);
         setBusy(false);
       }
     } catch (e: any) {

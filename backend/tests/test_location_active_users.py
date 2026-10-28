@@ -4,7 +4,7 @@ import requests
 import os
 import time
 
-BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "").rstrip("/")
+BASE_URL = os.environ.get("BACKEND_URL", "").rstrip("/")
 
 TEST_USER_ID = "TEST_user_geobeats_001"
 TEST_USER_ID_2 = "TEST_user_geobeats_002"

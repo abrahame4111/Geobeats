@@ -16,8 +16,8 @@ If no phone is found for 12 s, the screen says so and a tap opens the map anyway
 2. Create `wear/local.properties` (git-ignored):
    ```
    sdk.dir=<your Android SDK path>
-   EXPO_PUBLIC_MAPBOX_TOKEN=pk.xxxxx
-   EXPO_PUBLIC_BACKEND_URL=https://geobeats-api-0zag.onrender.com
+   MAPBOX_TOKEN=pk.xxxxx
+   BACKEND_URL=https://geobeats-api-0zag.onrender.com
    ```
    The same variable names as `frontend/.env`. Environment variables work too. Use the public `pk.` token only.
 3. Create a **Wear OS emulator** (Pixel Watch, API 34+) or pair a real Pixel Watch (Developer options → Wireless debugging), then run the `app` configuration.

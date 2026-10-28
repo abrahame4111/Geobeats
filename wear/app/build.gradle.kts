@@ -28,11 +28,11 @@ android {
         versionCode = 24
         versionName = "build 24"
 
-        buildConfigField("String", "MAPBOX_TOKEN", "\"${cfg("EXPO_PUBLIC_MAPBOX_TOKEN")}\"")
+        buildConfigField("String", "MAPBOX_TOKEN", "\"${cfg("MAPBOX_TOKEN")}\"")
         buildConfigField(
             "String",
             "BACKEND_URL",
-            "\"${cfg("EXPO_PUBLIC_BACKEND_URL", "https://geobeats-api-0zag.onrender.com")}\""
+            "\"${cfg("BACKEND_URL", "https://geobeats-api-0zag.onrender.com")}\""
         )
     }
 

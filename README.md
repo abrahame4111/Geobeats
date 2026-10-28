@@ -1,6 +1,6 @@
 # Geobeats
 
-Expo (SDK 54, React Native 0.81, expo-router) app: friends on a live map and what each is listening to on Spotify.
+Android app (React Native 0.81, no Expo): friends on a live map and what each is listening to on Spotify.
 
 Package: `live.geobeats.app`. `backend/` is the previous FastAPI + MongoDB backend, included temporarily for local testing while the backend is rebuilt.
 
@@ -17,34 +17,30 @@ cp .env.example .env     # add Spotify + Google Maps keys
 
 ### 2. App
 
-Requirements: Node 18+, Yarn 1, Android Studio (emulator) or a device with a development build.
+Requirements: Node 20+, JDK 17, Android SDK (platform 36, build-tools 36.0.0), a device with USB debugging or an emulator.
 
 ```bash
 cd frontend
-yarn install
-cp .env.example .env     # set EXPO_PUBLIC_BACKEND_URL and the Google Maps key
-npx expo start --dev-client
+npm install --legacy-peer-deps
+cp .env.example .env     # set BACKEND_URL, MAPBOX_TOKEN, GOOGLE_MAPS_API_KEY
+npm start                # Metro
+npm run android          # build + install a debug build on the connected device
 ```
 
-Android emulator or USB device:
+USB device or emulator against a local backend:
 
 ```bash
 adb reverse tcp:8081 tcp:8081   # Metro
 adb reverse tcp:8001 tcp:8001   # backend
 ```
 
-The app uses native modules (maps, location, reanimated), so Expo Go will not work. Use a development build:
-
-```bash
-npx expo prebuild --platform android
-npx expo run:android
-```
-
 ## Layout
 
 ```
 backend/           FastAPI API + WebSocket (temporary)
-frontend/app/      expo-router screens
-frontend/src/      components and API client
-frontend/assets/   icons, fonts, store assets
+frontend/App.tsx   navigation (Login, AuthSuccess, Map)
+frontend/src/      screens, components and API client
+frontend/android/  native Android project
+frontend/assets/   icons and store assets
+wear/              native Kotlin Wear OS companion
 ```

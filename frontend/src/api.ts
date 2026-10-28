@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL as string;
+const BACKEND_URL = process.env.BACKEND_URL as string;
 
 export const STORAGE_KEYS = {
   ACCESS: "sm_access_token",

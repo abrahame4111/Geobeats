@@ -249,8 +249,8 @@ function buildHtml(apiKey: string): string {
 
 function SoundMapViewInner({ apiKey, markers, myLocation, onMarkerPress, onClusterPress, mapStyle = "geobeats" }: Props, ref: React.Ref<SoundMapHandle>) {
   const mapUrl = useMemo(() => {
-    const base = (process.env.EXPO_PUBLIC_BACKEND_URL as string) || "";
-    const mbxToken = (process.env.EXPO_PUBLIC_MAPBOX_TOKEN as string) || "";
+    const base = (process.env.BACKEND_URL as string) || "";
+    const mbxToken = (process.env.MAPBOX_TOKEN as string) || "";
     // Cache-buster + style key in the URL so when the user toggles theme the
     // WebView remounts to a fresh /api/mapbox.html with the new base style.
     const cacheBust = `&_v=${Date.now()}`;

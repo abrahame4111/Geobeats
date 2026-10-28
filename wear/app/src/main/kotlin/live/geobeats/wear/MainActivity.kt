@@ -366,7 +366,7 @@ private fun MapHud(
 private fun MissingToken() {
     Box(Modifier.fillMaxSize().background(Neon.Void).padding(28.dp), contentAlignment = Alignment.Center) {
         BasicText(
-            text = "Mapbox token missing.\nSet EXPO_PUBLIC_MAPBOX_TOKEN in wear/local.properties and rebuild.",
+            text = "Mapbox token missing.\nSet MAPBOX_TOKEN in wear/local.properties and rebuild.",
             style = TextStyle(color = Neon.Pink, fontSize = 11.sp, textAlign = TextAlign.Center),
         )
     }

@@ -7,14 +7,10 @@ import {
   Animated,
   Easing,
   Alert,
+  PermissionsAndroid,
+  NativeModules,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import {
-  useAudioRecorder,
-  RecordingPresets,
-  setAudioModeAsync,
-  requestRecordingPermissionsAsync,
-} from "expo-audio";
+import Ionicons from "react-native-vector-icons/Ionicons";
 import { BACKEND_URL } from "../api";
 
 export type RadarMatch = {
@@ -39,16 +35,23 @@ type Props = {
 
 export type Phase = "idle" | "recording" | "uploading" | "success" | "error";
 
+const recorder = {
+  start: () => NativeModules.GeoBeatsRecorder.start() as Promise<string>,
+  /** Resolves with a file:// URI of the clip. */
+  stop: () => NativeModules.GeoBeatsRecorder.stop() as Promise<string>,
+};
+
 const RECORD_MS = 10_000;
 
 /**
- * Pulsing mic FAB that records ~10 seconds of ambient audio (via the new
- * SDK 55 `expo-audio` recorder) and uploads it to `/api/recognize` (Shazam).
+ * Pulsing mic FAB that records ~10 seconds of ambient audio (via the native
+ * GeoBeatsRecorder module, android/.../AudioRecorderModule.kt) and uploads it
+ * to `/api/recognize` (Shazam).
  */
+
 export default function SongRadarFab({ onResult, onPhaseChange }: Props) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [remaining, setRemaining] = useState(0);
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const stopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tickTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -133,14 +136,10 @@ export default function SongRadarFab({ onResult, onPhaseChange }: Props) {
     setPhase("uploading");
     let uri: string | null = null;
     try {
-      await recorder.stop();
-      uri = recorder.uri;
+      uri = await recorder.stop();
     } catch (e) {
       console.warn("[radar] stop failed", e);
     }
-    try {
-      await setAudioModeAsync({ allowsRecording: false });
-    } catch {}
 
     if (!uri) {
       flashThen("error");
@@ -184,20 +183,15 @@ export default function SongRadarFab({ onResult, onPhaseChange }: Props) {
     }
     if (phase !== "idle") return;
     try {
-      const perm = await requestRecordingPermissionsAsync();
-      if (!perm.granted) {
+      const perm = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
+      if (perm !== PermissionsAndroid.RESULTS.GRANTED) {
         Alert.alert(
           "Microphone needed",
           "Enable microphone access in Settings to identify songs around you."
         );
         return;
       }
-      await setAudioModeAsync({
-        allowsRecording: true,
-        playsInSilentMode: true,
-      });
-      await recorder.prepareToRecordAsync();
-      recorder.record();
+      await recorder.start();
       setPhase("recording");
       setRemaining(Math.ceil(RECORD_MS / 1000));
 
@@ -214,7 +208,7 @@ export default function SongRadarFab({ onResult, onPhaseChange }: Props) {
       cleanupTimers();
       setRemaining(0);
       flashThen("error");
-      try { await setAudioModeAsync({ allowsRecording: false }); } catch {}
+      try { await recorder.stop(); } catch {}
     }
   };
 
@@ -235,7 +229,7 @@ export default function SongRadarFab({ onResult, onPhaseChange }: Props) {
     : "#B026FF";
 
   // The icon shown.
-  const iconName: keyof typeof Ionicons.glyphMap =
+  const iconName: React.ComponentProps<typeof Ionicons>["name"] =
     phase === "uploading" ? "sync"
     : phase === "success" ? "checkmark"
     : phase === "error" ? "alert"

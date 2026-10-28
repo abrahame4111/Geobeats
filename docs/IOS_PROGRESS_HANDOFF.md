@@ -151,9 +151,9 @@ Backend needs:
 
 Frontend/EAS needs public config only:
 
-- `EXPO_PUBLIC_BACKEND_URL`
-- `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY`
-- `EXPO_PUBLIC_MAPBOX_TOKEN` if map fallback is used
+- `BACKEND_URL`
+- `GOOGLE_MAPS_API_KEY`
+- `MAPBOX_TOKEN` if map fallback is used
 
 ## Suggested agent prompt
 

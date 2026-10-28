@@ -44,8 +44,8 @@ The phone app lives in `../frontend` (Expo SDK 54, RN 0.81). Its design is the s
 `wear/local.properties` (git-ignored) or environment variables, same names as `frontend/.env`:
 ```
 sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
-EXPO_PUBLIC_MAPBOX_TOKEN=pk.xxxxx        # public token only; ask the user, never invent one
-EXPO_PUBLIC_BACKEND_URL=https://geobeats-api-0zag.onrender.com
+MAPBOX_TOKEN=pk.xxxxx        # public token only; ask the user, never invent one
+BACKEND_URL=https://geobeats-api-0zag.onrender.com
 ```
 Both values are read in `app/build.gradle.kts` into `BuildConfig`. Never put tokens in commits, docs or chat.
 Windows: clone to a short path (e.g. `C:\gb`).

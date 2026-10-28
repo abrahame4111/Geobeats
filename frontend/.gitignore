@@ -1,13 +1,5 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
-
 # dependencies
 node_modules/
-
-# Expo
-.expo/
-dist/
-web-build/
-expo-env.d.ts
 
 # Native
 .kotlin/
@@ -19,6 +11,7 @@ expo-env.d.ts
 *.mobileprovision
 
 # Metro
+.metro-cache/
 .metro-health-check*
 
 # debug
@@ -30,19 +23,20 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# local env files (copy .env.example to .env)
+.env
+.env.*
+!.env.example
 
 # typescript
 *.tsbuildinfo
 
-app-example
-
-# local env, caches, generated native projects
-.env
-.env.*
-!.env.example
-.metro-cache/
-android/
-ios/
 .venv/
+
+# Android build output
+android/.gradle/
+android/build/
+android/app/build/
+android/app/.cxx/
+android/local.properties
+android/.idea/

@@ -9,18 +9,18 @@ import {
   Animated,
   AppState,
 } from "react-native";
-import { useRouter } from "expo-router";
-import * as Location from "expo-location";
-import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "../router";
+import * as Location from "../location";
+import Ionicons from "react-native-vector-icons/Ionicons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import SoundMapView, { MapMarker, SoundMapHandle } from "../src/components/SoundMapView";
-import ListenAlongCard from "../src/components/ListenAlongCard";
-import PlayerBottomSheet from "../src/components/PlayerBottomSheet";
-import SearchSheet from "../src/components/SearchSheet";
-import SongRadarFab, { RadarResult } from "../src/components/SongRadarFab";
-import SongFoundCard, { SongFoundData } from "../src/components/SongFoundCard";
-import FloatingReactions, { FloatingReaction } from "../src/components/FloatingReactions";
-import ListenersSheet from "../src/components/ListenersSheet";
+import SoundMapView, { MapMarker, SoundMapHandle } from "../components/SoundMapView";
+import ListenAlongCard from "../components/ListenAlongCard";
+import PlayerBottomSheet from "../components/PlayerBottomSheet";
+import SearchSheet from "../components/SearchSheet";
+import SongRadarFab, { RadarResult } from "../components/SongRadarFab";
+import SongFoundCard, { SongFoundData } from "../components/SongFoundCard";
+import FloatingReactions, { FloatingReaction } from "../components/FloatingReactions";
+import ListenersSheet from "../components/ListenersSheet";
 import {
   BACKEND_URL,
   Friend,
@@ -36,10 +36,10 @@ import {
   loadAuth,
   playerAction,
   setRepeat,
-} from "../src/api";
-import { timeAgo } from "../src/timeAgo";
+} from "../api";
+import { timeAgo } from "../timeAgo";
 
-const GOOGLE_MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY as string;
+const GOOGLE_MAPS_KEY = process.env.GOOGLE_MAPS_API_KEY as string;
 const EMPTY_FRIENDS: FriendsData = { friends: [], incoming: [], outgoing: [] };
 
 type UsersMap = Record<string, any>;

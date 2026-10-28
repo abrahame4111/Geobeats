@@ -14,7 +14,7 @@ import pytest
 import requests
 import websocket  # websocket-client
 
-BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "").rstrip("/")
+BASE_URL = os.environ.get("BACKEND_URL", "").rstrip("/")
 WS_BASE = BASE_URL.replace("https://", "wss://").replace("http://", "ws://")
 
 USER_A = f"TEST_map_user_A_{uuid.uuid4().hex[:8]}"

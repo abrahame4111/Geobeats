@@ -13,7 +13,7 @@ import {
   Animated,
   Easing,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "react-native-vector-icons/Ionicons";
 import { addToQueue, playNow, searchTracks, setRepeat, StoredAuth, Friend, FriendsData } from "../api";
 import PeopleSearch from "./PeopleSearch";
 
