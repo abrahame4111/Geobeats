@@ -63,12 +63,42 @@ private fun bayer8(x: Float, y: Float): Float =
     (bayer2(x / 4f, y / 4f) * 0.25f + bayer2(x / 2f, y / 2f)) * 0.25f + bayer2(x, y)
 
 /**
+ * Where the ASCII wordmark sits, as fractions of the screen, plus its brightness grid. The dot field leaves a
+ * hole around every character so the text is never drawn on top of dots.
+ */
+class TextMask(
+    private val grid: FloatArray,
+    private val left: Float,
+    private val top: Float,
+    private val width: Float,
+    private val height: Float,
+    /** How many grid cells around each character to clear as well (the wordmark wobbles). */
+    private val margin: Int = 2,
+) {
+    /** True if the point (fx, fy), as fractions of the screen, is on or near a character. */
+    fun covers(fx: Float, fy: Float): Boolean {
+        val gx = (fx - left) / width * ASCII_COLS
+        val gy = (fy - top) / height * ASCII_ROWS
+        if (gx < -margin || gy < -margin || gx > ASCII_COLS + margin || gy > ASCII_ROWS + margin) return false
+        val col = floor(gx).toInt()
+        val row = floor(gy).toInt()
+        for (r in row - margin..row + margin) {
+            if (r < 0 || r >= ASCII_ROWS) continue
+            for (c in col - margin..col + margin) {
+                if (c < 0 || c >= ASCII_COLS) continue
+                if (grid[r * ASCII_COLS + c] > 0.18f) return true
+            }
+        }
+        return false
+    }
+}
+/**
  * The look of the React Bits "Pixel Blast" background, drawn natively (the watch has no WebView): a field of
  * purple dots whose size follows slowly moving noise, with ordered dithering, a gentle drift and ripples that
  * spread out every few seconds. Dots fade out toward the edge of the round screen.
  */
 @Composable
-fun PixelBlastBackground(modifier: Modifier = Modifier) {
+fun PixelBlastBackground(modifier: Modifier = Modifier, textMask: TextMask? = null) {
     var time by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
         var last = 0L
@@ -98,6 +128,7 @@ fun PixelBlastBackground(modifier: Modifier = Modifier) {
                 val py = (row + 0.5f) * cell
                 val dist = hypot(px - cx, py - cy)
                 if (dist > radius + cell) continue
+                if (textMask != null && textMask.covers(px / size.width, py / size.height)) continue
 
                 val u = col * 0.071f * 2.2f
                 val v = row * 0.071f * 2.2f

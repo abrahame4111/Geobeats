@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,9 +40,12 @@ import kotlinx.coroutines.delay
  * Loading screen: a Pixel Blast style dot background with the glitching ASCII "GeoBeats" wordmark in the
  * middle, and nothing else. Both are drawn natively (PixelBlast.kt, AsciiGlitchText.kt): the watch has no WebView.
  *
- * The only thing on top is one "LINK TO PHONE" button (Spotify sign-in through the paired phone) until the
+ * The only thing on top is one black "LINK" button (Spotify sign-in through the paired phone) until the
  * user is signed in. Tapping the screen still continues when no phone can be found. [onSkip] is unused now.
  */
+/** Height of the wordmark box as a fraction of the screen (the glyph grid assumes this shape). */
+private const val WORDMARK_H = 0.573f
+
 @Composable
 fun BootOverlay(
     linked: Boolean,
@@ -64,18 +68,39 @@ fun BootOverlay(
             .clickable(enabled = phoneMissing && !linked, onClick = onContinueAnyway),
         contentAlignment = Alignment.Center,
     ) {
-        PixelBlastBackground(Modifier.fillMaxSize())
-        AsciiGlitchText("GeoBeats", Modifier.fillMaxWidth(0.9f).height(110.dp))
+        // The wordmark is centred on the screen; its box is the same fractions in the dot field's hole.
+        val mask = remember { TextMask(asciiGrid("GeoBeats"), left = 0.05f, top = (1f - WORDMARK_H) / 2f, width = 0.9f, height = WORDMARK_H) }
+        PixelBlastBackground(Modifier.fillMaxSize(), textMask = mask)
+        AsciiGlitchText("GeoBeats", Modifier.fillMaxWidth(0.9f).fillMaxHeight(WORDMARK_H))
 
         // The only button: signs in through the paired phone (Spotify); shown until signed in.
         AnimatedVisibility(
             buttonsAllowed && !signedIn,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp),
             enter = fadeIn(tween(250)) + slideInVertically(tween(250)) { it / 2 },
-        ) { NeonButton(signInMessage ?: "LINK TO PHONE", primary = true, onClick = onSignIn) }
+        ) { BlackButton(signInMessage ?: "LINK", onClick = onSignIn) }
     }
 }
 
+/** Black pill with white text: the only button on the loading screen. */
+@Composable
+private fun BlackButton(text: String, onClick: () -> Unit) {
+    BasicText(
+        text = text,
+        style = TextStyle(
+            color = Color.White,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+        ),
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color.Black)
+            .border(1.dp, SolidColor(Color.White.copy(alpha = 0.35f)), RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 26.dp, vertical = 8.dp),
+    )
+}
 @Composable
 private fun NeonButton(text: String, primary: Boolean, onClick: () -> Unit) {
     val line = if (primary) Neon.Purple else Neon.Cyan.copy(alpha = 0.5f)
