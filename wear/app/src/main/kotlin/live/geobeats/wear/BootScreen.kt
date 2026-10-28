@@ -1,58 +1,67 @@
 package live.geobeats.wear
 
+import android.annotation.SuppressLint
+import android.view.View
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.webkit.WebViewAssetLoader
 import kotlinx.coroutines.delay
 
+private const val ASSET_HOST = "appassets.androidplatform.net"
+
+// Same PixelBlast settings as the phone app's login screen (frontend/src/screens/LoginScreen.tsx).
+private const val PIXEL_BLAST_QUERY =
+    "variant=circle&pixelSize=4&color=%23B026FF&patternScale=2.5&patternDensity=1.6&pixelSizeJitter=0.6" +
+        "&enableRipples=1&rippleSpeed=0.5&rippleThickness=0.14&rippleIntensityScale=2" +
+        "&liquid=1&liquidStrength=0.15&liquidRadius=1.4&liquidWobbleSpeed=5.5&speed=0.55&edgeFade=0"
+
+// Same glitchy ASCII "GeoBeats" as the phone app's login screen, with a smaller glyph size for the watch.
+private const val ASCII_TEXT_QUERY =
+    "text=GeoBeats&asciiFontSize=5&textFontSize=200&textColor=%23fdf9f3&planeBaseHeight=8&enableWaves=1"
+
 /**
- * Cyberpunk boot sequence shown over the spinning globe. Everything is centred and reveals one
- * piece after another: HUD frame + scanline -> glitching wordmark -> typed status lines ->
- * progress bar -> buttons (only when the user has to act).
+ * Loading screen: the phone app's PixelBlast background with the glitching ASCII "GeoBeats" wordmark in the
+ * middle, and nothing else. Both effects are the phone app's own web pages (same code as
+ * backend /api/pixelblast.html and /api/asciitext.html), bundled in assets/boot so they also run offline.
+ *
+ * The only thing on top is one "LINK TO PHONE" button (Spotify sign-in through the paired phone) until the
+ * user is signed in. Tapping the screen still continues when no phone can be found. [onSkip] is unused now.
  */
 @Composable
 fun BootOverlay(
@@ -64,167 +73,60 @@ fun BootOverlay(
     onSignIn: () -> Unit,
     onSkip: () -> Unit,
 ) {
-    // stage: 1 frame, 2 wordmark, 3 line 1, 4 line 2, 5 progress bar, 6 buttons allowed
-    var stage by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        val steps = longArrayOf(150, 600, 650, 550, 550, 900)
-        for (ms in steps) { delay(ms); stage++ }
-    }
-
-    val infinite = rememberInfiniteTransition(label = "boot")
-    val sweep by infinite.animateFloat(0f, 1f, infiniteRepeatable(tween(2200, easing = LinearEasing)), label = "sweep")
-    val glitch by infinite.animateFloat(0f, 1f, infiniteRepeatable(tween(1700, easing = LinearEasing)), label = "glitch")
-    val blink by infinite.animateFloat(0.35f, 1f, infiniteRepeatable(tween(650), RepeatMode.Reverse), label = "blink")
-
-    val frameAlpha by animateFloatAsState(if (stage >= 1) 1f else 0f, tween(500), label = "frame")
+    // Give the effects a moment before any button shows up.
+    var buttonsAllowed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(2_500); buttonsAllowed = true }
 
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0xCC05050A))
+            .background(Neon.Void)
             // Tapping anywhere only matters when the phone can't be reached.
             .clickable(enabled = phoneMissing && !linked, onClick = onContinueAnyway),
         contentAlignment = Alignment.Center,
     ) {
-        // HUD frame, scanlines and the moving scan beam
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val cyan = Neon.Cyan.copy(alpha = 0.75f * frameAlpha)
-            val arm = w * 0.09f
-            val l = w * 0.17f
-            val r = w * 0.83f
-            val t = h * 0.17f
-            val b = h * 0.83f
-            val stroke = Stroke(width = 2.5f)
-            fun corner(x: Float, y: Float, dx: Float, dy: Float) {
-                drawLine(cyan, Offset(x, y), Offset(x + dx * arm, y), strokeWidth = stroke.width)
-                drawLine(cyan, Offset(x, y), Offset(x, y + dy * arm), strokeWidth = stroke.width)
-            }
-            corner(l, t, 1f, 1f); corner(r, t, -1f, 1f); corner(l, b, 1f, -1f); corner(r, b, -1f, -1f)
+        BootWebView("pixelblast.html", PIXEL_BLAST_QUERY, Modifier.fillMaxSize())
+        BootWebView("asciitext.html", ASCII_TEXT_QUERY, Modifier.fillMaxWidth(0.9f).height(96.dp))
 
-            var y = 0f
-            while (y < h) {
-                drawLine(Color.White.copy(alpha = 0.035f * frameAlpha), Offset(0f, y), Offset(w, y), strokeWidth = 1f)
-                y += 6f
-            }
-            val beamY = h * sweep
-            drawRect(
-                Brush.verticalGradient(
-                    listOf(Color.Transparent, Neon.Cyan.copy(alpha = 0.22f * frameAlpha), Color.Transparent),
-                    startY = beamY - 26f, endY = beamY + 26f,
-                ),
-                topLeft = Offset(0f, beamY - 26f),
-                size = androidx.compose.ui.geometry.Size(w, 52f),
-            )
-        }
-
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 40.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            // Wordmark with an RGB-split glitch every ~1.7 s
-            AnimatedVisibility(stage >= 2, enter = fadeIn(tween(250)) + slideInVertically(tween(250)) { -it / 2 }) {
-                val glitching = glitch in 0.88f..0.95f
-                val split = if (glitching) 4.dp else 1.dp
-                Box(contentAlignment = Alignment.Center) {
-                    BasicText(
-                        "GeoBeats",
-                        style = TextStyle(color = Neon.Magenta.copy(alpha = 0.7f), fontSize = 22.sp, fontWeight = FontWeight.Bold),
-                        modifier = Modifier.offset(x = -split),
-                    )
-                    BasicText(
-                        "GeoBeats",
-                        style = TextStyle(color = Neon.Cyan.copy(alpha = 0.7f), fontSize = 22.sp, fontWeight = FontWeight.Bold),
-                        modifier = Modifier.offset(x = split),
-                    )
-                    BasicText(
-                        "GeoBeats",
-                        style = TextStyle(brush = Neon.Wordmark, fontSize = 22.sp, fontWeight = FontWeight.Bold),
-                        modifier = Modifier.offset(x = if (glitching) 2.dp else 0.dp),
-                    )
-                }
-            }
-
-            Column(Modifier.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (stage >= 3) Typed("> BOOT SEQUENCE", Neon.Cyan)
-                if (stage >= 4) {
-                    Typed(
-                        when {
-                            linked -> "> PHONE LINK ACTIVE"
-                            phoneMissing -> "> NO PHONE LINK"
-                            else -> "> LINKING PHONE…"
-                        },
-                        if (phoneMissing && !linked) Neon.Pink else Neon.Purple,
-                        alpha = if (linked) 1f else blink,
-                    )
-                }
-            }
-
-            AnimatedVisibility(stage >= 5, enter = fadeIn(tween(200))) {
-                val bar = remember { Animatable(0f) }
-                LaunchedEffect(linked) {
-                    // Crawls to 85% while waiting for the phone, then snaps to full.
-                    bar.animateTo(if (linked) 1f else 0.85f, tween(if (linked) 350 else 4000, easing = LinearEasing))
-                }
-                Box(
-                    Modifier
-                        .padding(top = 8.dp)
-                        .width(84.dp)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(Color.White.copy(alpha = 0.12f)),
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxHeight()
-                            .fillMaxWidth(bar.value.coerceIn(0.001f, 1f))
-                            .background(Neon.Wordmark),
-                    )
-                }
-            }
-
-            // Buttons, one after another, only when the user has something to decide.
-            Column(
-                Modifier.padding(top = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                AnimatedVisibility(
-                    stage >= 6 && phoneMissing && !linked,
-                    enter = fadeIn(tween(250)) + slideInVertically(tween(250)) { it / 2 },
-                ) { NeonButton("CONTINUE ANYWAY", primary = true, onClick = onContinueAnyway) }
-
-                AnimatedVisibility(
-                    stage >= 6 && linked && !signedIn,
-                    enter = fadeIn(tween(250)) + slideInVertically(tween(250)) { it / 2 },
-                ) { NeonButton(signInMessage ?: "SIGN IN WITH SPOTIFY", primary = true, onClick = onSignIn) }
-
-                AnimatedVisibility(
-                    stage >= 6 && linked && !signedIn,
-                    enter = fadeIn(tween(250, delayMillis = 250)),
-                ) { NeonButton("SKIP", primary = false, onClick = onSkip) }
-            }
-        }
+        // The only button: signs in through the paired phone (Spotify); shown until signed in.
+        AnimatedVisibility(
+            buttonsAllowed && !signedIn,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp),
+            enter = fadeIn(tween(250)) + slideInVertically(tween(250)) { it / 2 },
+        ) { NeonButton(signInMessage ?: "LINK TO PHONE", primary = true, onClick = onSignIn) }
     }
 }
 
-/** Types [text] out one character at a time, terminal style. */
+/** A transparent, non-interactive WebView showing one of the bundled effect pages. */
+@SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun Typed(text: String, color: Color, alpha: Float = 1f) {
-    val progress = remember(text) { Animatable(0f) }
-    LaunchedEffect(text) { progress.animateTo(1f, tween(text.length * 28, easing = LinearEasing)) }
-    val shown = (text.length * progress.value).toInt().coerceIn(0, text.length)
-    BasicText(
-        text = text.take(shown) + if (progress.value < 1f) "▌" else "",
-        style = TextStyle(
-            color = color.copy(alpha = alpha),
-            fontSize = 10.sp,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center,
-        ),
+private fun BootWebView(page: String, query: String, modifier: Modifier) {
+    AndroidView(
+        modifier = modifier,
+        factory = { ctx ->
+            // Serves assets/ over https://appassets.androidplatform.net/ so the pages can use ES modules.
+            val assets = WebViewAssetLoader.Builder()
+                .setDomain(ASSET_HOST)
+                .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(ctx))
+                .build()
+            WebView(ctx).apply {
+                setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                isVerticalScrollBarEnabled = false
+                isHorizontalScrollBarEnabled = false
+                overScrollMode = View.OVER_SCROLL_NEVER
+                isClickable = false
+                isFocusable = false
+                settings.javaScriptEnabled = true
+                settings.allowFileAccess = false
+                settings.allowContentAccess = false
+                webViewClient = object : WebViewClient() {
+                    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                        assets.shouldInterceptRequest(request.url)
+                }
+                loadUrl("https://$ASSET_HOST/assets/boot/$page?$query")
+            }
+        },
+        onRelease = { it.destroy() },
     )
 }
 
@@ -248,4 +150,3 @@ private fun NeonButton(text: String, primary: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 14.dp, vertical = if (primary) 7.dp else 4.dp),
     )
 }
-

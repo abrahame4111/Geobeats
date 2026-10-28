@@ -230,7 +230,7 @@ fun GeoBeatsApp() {
     // Open the map once linked and signed in (or the user skipped sign-in).
     LaunchedEffect(linked, session, skippedSignIn) {
         if (linked && (session != null || skippedSignIn)) {
-            delay(600) // let the bar fill and "PHONE LINK ACTIVE" show
+            delay(600)
             phase = Phase.Map
         }
     }

@@ -67,6 +67,7 @@ dependencies {
     implementation("androidx.wear:wear-phone-interactions:1.1.0") // RemoteAuthClient (sign in via phone browser)
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0") // WebSocket to the backend
+    implementation("androidx.webkit:webkit:1.12.1") // serves the bundled boot-screen pages (assets/boot)
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.0")
 
