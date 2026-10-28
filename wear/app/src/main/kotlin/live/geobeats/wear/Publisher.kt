@@ -126,7 +126,10 @@ class Publisher(private val context: Context, private val store: SessionStore) {
         val url = BuildConfig.BACKEND_URL.trimEnd('/').replaceFirst("http", "ws") +
             "/api/ws/" + java.net.URLEncoder.encode(session.userId, "UTF-8")
         val opened = CompletableDeferred<Boolean>()
-        val ws = http.newWebSocket(Request.Builder().url(url).build(), object : WebSocketListener() {
+        val request = Request.Builder().url(url)
+            .header("Authorization", "Bearer ${session.accessToken}")
+            .build()
+        val ws = http.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) { opened.complete(true) }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 opened.complete(false)

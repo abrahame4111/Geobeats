@@ -124,8 +124,14 @@ export async function playerAction(
   });
 }
 
-export async function getActiveUsers() {
-  return api<{ users: any[] }>("/api/users/active");
+/** A valid Spotify bearer token for backend calls that identify the user (locations, WebSocket). */
+export async function getAccessToken(auth: StoredAuth): Promise<string> {
+  return ensureFreshToken(auth);
+}
+
+export async function getActiveUsers(auth: StoredAuth) {
+  const t = await ensureFreshToken(auth);
+  return api<{ users: any[] }>("/api/users/active", { headers: { Authorization: `Bearer ${t}` } });
 }
 
 export async function searchTracks(auth: StoredAuth, q: string): Promise<any> {

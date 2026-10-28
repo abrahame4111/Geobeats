@@ -231,9 +231,16 @@ fun GeoBeatsApp() {
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                runCatching { UsersApi.fetchActive(BuildConfig.BACKEND_URL) }
-                    .onSuccess { users = it; loadFailed = false }
-                    .onFailure { loadFailed = true }
+                // Locations are only served to signed-in users; signed out, the map stays empty.
+                val token = store.load()?.accessToken
+                if (token == null) {
+                    users = emptyList()
+                    loadFailed = false
+                } else {
+                    runCatching { UsersApi.fetchActive(BuildConfig.BACKEND_URL, token) }
+                        .onSuccess { users = it; loadFailed = false }
+                        .onFailure { loadFailed = true }
+                }
                 delay(10_000)
             }
         }

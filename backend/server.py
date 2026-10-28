@@ -9,6 +9,7 @@ import logging
 import json
 import asyncio
 import base64
+import hmac
 from pathlib import Path
 from pydantic import BaseModel, Field
 from typing import List, Dict, Optional, Any
@@ -1310,6 +1311,15 @@ async def proxy_image(url: str = Query(...)):
 async def websocket_endpoint(websocket: WebSocket, user_id: str):
     """WebSocket endpoint for real-time location, song, and listen together updates"""
     logger.info(f"[{INSTANCE_ID}] 🚀 WebSocket connection requested for user: {user_id}")
+    # Only the real owner of user_id may open this socket: the Spotify bearer
+    # token (Authorization header) must resolve to the same id.
+    try:
+        verified = await authed_user_id(websocket.headers.get("authorization"))
+    except HTTPException:
+        verified = None
+    if verified != user_id:
+        await websocket.close(code=1008)
+        return
     await manager.connect(websocket, user_id)
 
     try:
@@ -1516,8 +1526,25 @@ async def handle_app_ws_message(websocket: WebSocket, user_id: str, msg_type: st
 #     is still visible to others immediately rather than waiting to reconnect.
 # Both were dropped in the v2 rewrite; restored here on the v2 schema.
 
+def _bearer(authorization: Optional[str]) -> str:
+    if not authorization:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    token = authorization[7:] if authorization.lower().startswith("bearer ") else authorization
+    token = token.strip()
+    if not token:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    return token
+
+
+async def authed_user_id(authorization: Optional[str]) -> str:
+    """Spotify user id behind the Authorization header (validated against Spotify,
+    cached by friends_module). Raises 401 when missing/invalid."""
+    return await friends_module.resolve_user_id(_bearer(authorization))
+
+
 @api_router.get("/users/active")
-async def get_active_users():
+async def get_active_users(authorization: Optional[str] = Header(None)):
+    await authed_user_id(authorization)  # locations are only visible to signed-in users
     users = []
     cursor = manager.live_users.find({"location.lat": {"$ne": None}, "location.lng": {"$ne": None}})
     async for doc in cursor:
@@ -1545,11 +1572,16 @@ async def get_active_users():
 
 
 @api_router.post("/location/update")
-async def rest_location_update(body: RestLocationUpdate):
+async def rest_location_update(body: RestLocationUpdate, authorization: Optional[str] = Header(None)):
     """Delegates to the same ConnectionManager.update_location() the WS
     handler uses, so REST-driven updates also publish to the EventBus and
     reach already-connected peers in real time, not just on their next poll."""
-    await manager.update_location(body.user_id, {
+    uid = await authed_user_id(authorization)
+    if body.user_id != uid:
+        raise HTTPException(status_code=403, detail="Cannot update another user's location")
+    if not (-90 <= body.lat <= 90 and -180 <= body.lng <= 180):
+        raise HTTPException(status_code=422, detail="Invalid coordinates")
+    await manager.update_location(uid, {
         "latitude": body.lat,
         "longitude": body.lng,
         "user_name": body.display_name,
@@ -1577,7 +1609,8 @@ async def health_check():
 
 @api_router.get("/debug/state")
 async def debug_state(token: Optional[str] = Query(None)):
-    if DEBUG_TOKEN and token != DEBUG_TOKEN:
+    # Dumps every live user's coordinates: closed unless DEBUG_TOKEN is configured and matches.
+    if not DEBUG_TOKEN or not token or not hmac.compare_digest(token, DEBUG_TOKEN):
         raise HTTPException(status_code=403, detail="Invalid debug token")
 
     users = []
@@ -2409,7 +2442,9 @@ async def mapbox_html(token: str, style: str = "geobeats"):
       - "geobeats" (default): custom dark-v11 base with NFS neon paint overrides
       - "satellite": Mapbox satellite-streets-v12 (photorealistic terrain)
     """
-    is_satellite = style == "satellite"
+    # The map is blank everywhere (land + water only, like the Wear OS map), so the
+    # satellite style is no longer served: the param is accepted but ignored.
+    is_satellite = False
     base_style = "mapbox://styles/mapbox/satellite-streets-v12" if is_satellite else "mapbox://styles/mapbox/dark-v11"
     apply_paint = "false" if is_satellite else "true"
     html = f"""<!DOCTYPE html>
@@ -3143,6 +3178,13 @@ async def mapbox_html(token: str, style: str = "geobeats"):
       if (type === 'circle' && id.includes('poi')) {{
         setLayout(id, 'visibility', 'none');
       }}
+      // Minimal map (matches the Wear OS map): land and water only. Labels,
+      // borders, roads and buildings are hidden; our own layers stay visible.
+      if (!id.startsWith('listeners-') &&
+          (type === 'symbol' || type === 'line' || type === 'circle' ||
+           type === 'fill-extrusion' || (type === 'fill' && id.includes('building')))) {{
+        setLayout(id, 'visibility', 'none');
+      }}
     }});
     // Extra: ensure building-extrusion has subtle glow gradient by height
     try {{
@@ -3478,6 +3520,13 @@ async def map_html(key: str):
     {{featureType:'transit',elementType:'geometry',stylers:[{{color:'#190a25'}}]}},
     {{featureType:'water',elementType:'geometry',stylers:[{{color:'#03000a'}}]}},
     {{featureType:'water',elementType:'labels.text.fill',stylers:[{{color:'#5a3d80'}}]}},
+    // Blank map (matches the Wear OS map): land and water only.
+    {{elementType:'labels',stylers:[{{visibility:'off'}}]}},
+    {{featureType:'administrative',stylers:[{{visibility:'off'}}]}},
+    {{featureType:'poi',stylers:[{{visibility:'off'}}]}},
+    {{featureType:'road',stylers:[{{visibility:'off'}}]}},
+    {{featureType:'transit',stylers:[{{visibility:'off'}}]}},
+    {{featureType:'landscape.man_made',stylers:[{{visibility:'off'}}]}},
   ];
 </script>
 <script src="https://maps.googleapis.com/maps/api/js?key={key}&callback=initMap" async defer></script>

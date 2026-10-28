@@ -29,6 +29,7 @@ import {
   addToQueue,
   clearAuth,
   getActiveUsers,
+  getAccessToken,
   getCurrentlyPlaying,
   getDevices,
   getFriends,
@@ -197,10 +198,19 @@ export default function MapScreen() {
     if (!auth) return;
     wsShouldRunRef.current = true;
 
-    const connect = () => {
+    const connect = async () => {
       if (!wsShouldRunRef.current) return;
       const wsUrl = `${BACKEND_URL.replace(/^http/, "ws")}/api/ws/${encodeURIComponent(auth.user_id)}`;
-      const ws = new WebSocket(wsUrl);
+      let token: string;
+      try {
+        token = await getAccessToken(auth);
+      } catch {
+        reconnectTimerRef.current = setTimeout(connect, 5000);
+        return;
+      }
+      if (!wsShouldRunRef.current) return;
+      // The backend only accepts the socket when this Spotify token belongs to user_id.
+      const ws = new (WebSocket as any)(wsUrl, undefined, { headers: { Authorization: `Bearer ${token}` } }) as WebSocket;
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -539,17 +549,19 @@ export default function MapScreen() {
       }));
     } else if (a) {
       // WS not open — push location directly to REST so cross-pod visibility works
-      fetch(`${BACKEND_URL}/api/location/update`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user_id: a.user_id,
-          display_name: a.display_name,
-          profile_image: a.profile_image || "",
-          lat,
-          lng,
-        }),
-      }).catch(() => {});
+      getAccessToken(a).then((token) =>
+        fetch(`${BACKEND_URL}/api/location/update`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            user_id: a.user_id,
+            display_name: a.display_name,
+            profile_image: a.profile_image || "",
+            lat,
+            lng,
+          }),
+        })
+      ).catch(() => {});
     }
   };
 
@@ -560,9 +572,7 @@ export default function MapScreen() {
     if (!auth) return;
     const pollActiveUsers = async () => {
       try {
-        const res = await fetch(`${BACKEND_URL}/api/users/active`);
-        if (!res.ok) return;
-        const data = await res.json();
+        const data = await getActiveUsers(auth);
         const users: any[] = data.users || [];
         if (users.length === 0) return;
         setUsersMap((prev) => {

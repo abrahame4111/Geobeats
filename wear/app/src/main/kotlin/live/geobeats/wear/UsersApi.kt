@@ -18,14 +18,15 @@ data class OnlineUser(
     val playing: Boolean,
 )
 
-/** Reads the same public endpoint the phone map uses: GET /api/users/active (no auth needed). */
+/** Reads the same endpoint the phone map uses: GET /api/users/active (needs the user's Spotify bearer token). */
 object UsersApi {
-    suspend fun fetchActive(baseUrl: String): List<OnlineUser> = withContext(Dispatchers.IO) {
+    suspend fun fetchActive(baseUrl: String, accessToken: String): List<OnlineUser> = withContext(Dispatchers.IO) {
         val conn = URL("${baseUrl.trimEnd('/')}/api/users/active").openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 15_000
             conn.readTimeout = 30_000 // Render free tier can take a while to wake up
             conn.setRequestProperty("Accept", "application/json")
+            conn.setRequestProperty("Authorization", "Bearer $accessToken")
             if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode}")
             parse(conn.inputStream.bufferedReader().use { it.readText() })
         } finally {
