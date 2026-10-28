@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -45,6 +46,9 @@ import kotlinx.coroutines.delay
  */
 /** Height of the wordmark box as a fraction of the screen (the glyph grid assumes this shape). */
 private const val WORDMARK_H = 0.573f
+
+/** Nudges the wordmark up from dead centre (-1 = top of the free space, 0 = centred); -0.075 is about 6 px on the watch. */
+private const val WORDMARK_BIAS = -0.075f
 
 @Composable
 fun BootOverlay(
@@ -69,9 +73,9 @@ fun BootOverlay(
         contentAlignment = Alignment.Center,
     ) {
         // The wordmark is centred on the screen; its box is the same fractions in the dot field's hole.
-        val mask = remember { TextMask(asciiGrid("GeoBeats"), left = 0.05f, top = (1f - WORDMARK_H) / 2f, width = 0.9f, height = WORDMARK_H) }
+        val mask = remember { TextMask(asciiGrid("GeoBeats"), left = 0.05f, top = (1f - WORDMARK_H) / 2f * (1f + WORDMARK_BIAS), width = 0.9f, height = WORDMARK_H) }
         PixelBlastBackground(Modifier.fillMaxSize(), textMask = mask)
-        AsciiGlitchText("GeoBeats", Modifier.fillMaxWidth(0.9f).fillMaxHeight(WORDMARK_H))
+        AsciiGlitchText("GeoBeats", Modifier.align(BiasAlignment(0f, WORDMARK_BIAS)).fillMaxWidth(0.9f).fillMaxHeight(WORDMARK_H))
 
         // The only button: signs in through the paired phone (Spotify); shown until signed in.
         AnimatedVisibility(
