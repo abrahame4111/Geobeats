@@ -10,14 +10,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "../router";
 import { getLoginUrl, loadAuth } from "../api";
-import PixelBlastBackground from "../components/PixelBlastBackground";
-import ASCIIText from "../components/ASCIIText";
+import LoginEffect from "../components/LoginEffect";
 
-// Same layout as the watch's loading screen: the wordmark in the middle (a touch above dead centre) with a blank
-// band behind it, and one black LINK button near the bottom. Nothing else.
-const WORDMARK_H = 130;
-const WORDMARK_UP = 12;
-
+// Same as the watch's loading screen: the glitching ASCII wordmark in the middle (a touch above dead centre) with
+// the dots cleared around its characters, and one black LINK button near the bottom. Nothing else.
 export default function Login() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -60,39 +56,7 @@ export default function Login() {
 
   return (
     <View style={styles.root} testID="login-hero">
-      <PixelBlastBackground
-        variant="circle"
-        pixelSize={4}
-        color="#B026FF"
-        accentColor="#FF00AA"
-        patternScale={2.5}
-        patternDensity={1.3}
-        pixelSizeJitter={0.5}
-        enableRipples
-        autoRipple={3}
-        rippleSpeed={0.4}
-        rippleThickness={0.12}
-        rippleIntensityScale={1.5}
-        speed={0.5}
-        edgeFade={0.1}
-        glow={0.4}
-        twinkle={0.25}
-        hoverEffect="none"
-      />
-
-      {/* The space behind the wordmark is blank: no pixels there. */}
-      <View style={styles.wordmark} pointerEvents="none">
-        <View style={styles.band} />
-        <ASCIIText
-          text="GeoBeats"
-          asciiFontSize={8}
-          textFontSize={200}
-          textColor="#fdf9f3"
-          planeBaseHeight={8}
-          enableWaves
-          style={styles.ascii}
-        />
-      </View>
+      <LoginEffect text="GeoBeats" />
 
       <View style={styles.buttonWrap} pointerEvents="box-none">
         <TouchableOpacity
@@ -117,17 +81,6 @@ export default function Login() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#000" },
   loading: { flex: 1, backgroundColor: "#000", alignItems: "center", justifyContent: "center" },
-  // Vertically centred (a little above), full width.
-  wordmark: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: "50%",
-    height: WORDMARK_H,
-    marginTop: -WORDMARK_H / 2 - WORDMARK_UP,
-  },
-  band: { ...StyleSheet.absoluteFillObject, backgroundColor: "#000" },
-  ascii: { width: "100%", height: WORDMARK_H },
   buttonWrap: { position: "absolute", left: 0, right: 0, bottom: "14%", alignItems: "center" },
   button: {
     minWidth: 150,

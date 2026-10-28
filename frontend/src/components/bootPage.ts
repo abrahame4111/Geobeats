@@ -5,7 +5,7 @@ export type PageParams = Record<string, string | number | boolean | undefined>;
  * Booleans become 1/0; undefined values are left out.
  */
 export function bootPageUrl(
-  page: "pixelblast.html" | "asciitext.html" | "reflectivecard.html",
+  page: "pixelblast.html" | "asciitext.html" | "reflectivecard.html" | "login.html",
   params: PageParams
 ): string {
   const qs = Object.entries(params)
