@@ -13,6 +13,11 @@ import { getLoginUrl, loadAuth } from "../api";
 import PixelBlastBackground from "../components/PixelBlastBackground";
 import ASCIIText from "../components/ASCIIText";
 
+// Same layout as the watch's loading screen: the wordmark in the middle (a touch above dead centre) with a blank
+// band behind it, and one black LINK button near the bottom. Nothing else.
+const WORDMARK_H = 130;
+const WORDMARK_UP = 12;
+
 export default function Login() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -54,7 +59,7 @@ export default function Login() {
   }
 
   return (
-    <View style={styles.root}>
+    <View style={styles.root} testID="login-hero">
       <PixelBlastBackground
         variant="circle"
         pixelSize={4}
@@ -74,33 +79,37 @@ export default function Login() {
         twinkle={0.25}
         hoverEffect="none"
       />
-      <SafeAreaView style={styles.container}>
-        <View style={styles.center} testID="login-hero">
-          <ASCIIText
-            text="GeoBeats"
-            asciiFontSize={8}
-            textFontSize={200}
-            textColor="#fdf9f3"
-            planeBaseHeight={8}
-            enableWaves
-            style={styles.brandAscii}
-          />
-          <TouchableOpacity
-            style={[styles.button, busy && styles.buttonBusy]}
-            onPress={handleLogin}
-            disabled={busy}
-            activeOpacity={0.8}
-            testID="login-spotify-button"
-          >
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Login</Text>}
-          </TouchableOpacity>
-          {err && (
-            <Text style={styles.err} testID="login-error">
-              {err}
-            </Text>
-          )}
-        </View>
-      </SafeAreaView>
+
+      {/* The space behind the wordmark is blank: no pixels there. */}
+      <View style={styles.wordmark} pointerEvents="none">
+        <View style={styles.band} />
+        <ASCIIText
+          text="GeoBeats"
+          asciiFontSize={8}
+          textFontSize={200}
+          textColor="#fdf9f3"
+          planeBaseHeight={8}
+          enableWaves
+          style={styles.ascii}
+        />
+      </View>
+
+      <View style={styles.buttonWrap} pointerEvents="box-none">
+        <TouchableOpacity
+          style={[styles.button, busy && styles.buttonBusy]}
+          onPress={handleLogin}
+          disabled={busy}
+          activeOpacity={0.8}
+          testID="login-spotify-button"
+        >
+          {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>LINK</Text>}
+        </TouchableOpacity>
+        {err && (
+          <Text style={styles.err} testID="login-error">
+            {err}
+          </Text>
+        )}
+      </View>
     </View>
   );
 }
@@ -108,13 +117,22 @@ export default function Login() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#000" },
   loading: { flex: 1, backgroundColor: "#000", alignItems: "center", justifyContent: "center" },
-  container: { flex: 1, backgroundColor: "transparent", justifyContent: "center", alignItems: "center" },
-  center: { width: "100%", alignItems: "center", paddingHorizontal: 28 },
-  brandAscii: { width: "100%", height: 140, marginBottom: 20 },
+  // Vertically centred (a little above), full width.
+  wordmark: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: "50%",
+    height: WORDMARK_H,
+    marginTop: -WORDMARK_H / 2 - WORDMARK_UP,
+  },
+  band: { ...StyleSheet.absoluteFillObject, backgroundColor: "#000" },
+  ascii: { width: "100%", height: WORDMARK_H },
+  buttonWrap: { position: "absolute", left: 0, right: 0, bottom: "14%", alignItems: "center" },
   button: {
-    minWidth: 180,
-    height: 50,
-    borderRadius: 25,
+    minWidth: 150,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: "#000",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.35)",
@@ -123,6 +141,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
   },
   buttonBusy: { opacity: 0.7 },
-  buttonText: { color: "#fff", fontSize: 17, fontWeight: "700", letterSpacing: 0.5 },
+  buttonText: { color: "#fff", fontSize: 17, fontWeight: "700", letterSpacing: 1 },
   err: { color: "#FF4500", textAlign: "center", fontSize: 13, marginTop: 14 },
 });
