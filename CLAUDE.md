@@ -39,5 +39,5 @@
 - There is no iOS project (it went through Expo/EAS and was removed with Expo).
 
 ## Builds
-Ask the user before starting any build, and number every build (next phone build: **113**; `versionCode` in `frontend/android/app/build.gradle`). Full rules: `CLAUDE.md` on the `main` branch.
+Ask the user before starting any build, and number every build (next phone build: **114**; `versionCode` in `frontend/android/app/build.gradle`). Full rules: `CLAUDE.md` on the `main` branch.
 - The release APK keeps only `arm64-v8a` and stores native libs compressed (13 MB instead of 48 MB), so it fits under the 30 MB file-send limit and installs on any current phone (e.g. Pixel 6).
