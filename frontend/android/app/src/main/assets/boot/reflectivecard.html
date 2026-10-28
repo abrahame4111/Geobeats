@@ -197,6 +197,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:transparent;overf
 .reflective-card__tile{overflow:hidden;padding:0;}
 .reflective-card__tile img{width:100%;height:100%;object-fit:cover;display:block;}
 .reflective-card__footer{margin-top:14px;}
+.user-line{display:none;margin:6px 0 0;font-size:14px;color:var(--rc-muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.compact .reflective-card__header,.compact .reflective-card__footer{display:none;}
+.compact .rc-cover{padding:22px 0 6px;}
+.compact .rc-cover__img,.compact .rc-cover__empty{width:240px;height:240px;}
+.compact .reflective-card__name{font-size:28px;}
+.compact .reflective-card__role{font-size:17px;}
+.compact .user-line{display:block;}
 .hidden{display:none !important;}
 .reflective-card__media{position:absolute;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;}
 </style>
@@ -221,6 +228,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:transparent;overf
       <div class="reflective-card__identity">
         <h3 id="title" class="reflective-card__name"></h3>
         <p id="artist" class="reflective-card__role"></p>
+        <p id="userLine" class="user-line"></p>
       </div>
       <div class="reflective-card__footer">
         <div class="reflective-card__id">
@@ -1059,6 +1067,8 @@ function start(root, body, canvas, videoElement, camElement, settingsRef, wakeRe
   $('title').textContent = title || 'Nothing playing';
   $('artist').textContent = artist;
   $('user').textContent = user;
+  $('userLine').textContent = user;
+  if (bool('compact', false)) document.getElementById('root').classList.add('compact');
   $('badge').textContent = str('badge', title ? (playing ? 'Now playing' : 'Paused') : 'Quiet');
   if (avatar) $('avatar').src = avatar; else $('tile').classList.add('hidden');
   if (cover && title) {
