@@ -2573,6 +2573,21 @@ async def mapbox_html(token: str, style: str = "geobeats"):
     user-select: none;
     z-index: 2;
   }}
+  /* Single-avatar group: lead avatar + "+N" badge + "Name + N others" label */
+  .cluster .av {{ overflow: visible; margin-left: 0; }}
+  .cluster .av img {{ border-radius: 50%; }}
+  .cluster .badge {{
+    position: absolute; right: -7px; bottom: -7px;
+    min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box;
+    border-radius: 11px; background: #B026FF; color: #fff;
+    font: 800 12px/22px system-ui, -apple-system, sans-serif; text-align: center;
+    box-shadow: 0 0 0 2px #fff; z-index: 3;
+  }}
+  .cluster .grp-label {{
+    margin: 0 14px 0 12px; max-width: 150px; z-index: 2;
+    color: #1a0a24; font: 800 14px/1 system-ui, -apple-system, sans-serif;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }}
   /* Tap feedback */
   .cluster:active {{ transform: scale(calc(var(--marker-scale, 1) * 0.94)); }}
 
@@ -2619,36 +2634,24 @@ async def mapbox_html(token: str, style: str = "geobeats"):
     el.addEventListener('click', () => post({{ type: 'marker:click', user_id: u.user_id }}));
     return el;
   }}
+  function escHtml(s){{
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[c]));
+  }}
   function makeClusterEl(usersInCluster){{
-    // Compact horizontal pill: 2 or 3 overlapping avatars side-by-side.
-    // For 4+ users we still show 3 avatars but append a "..." indicator
-    // next to the last one (per user spec). The wrapper uses inline-flex
-    // so the pill auto-shrinks to fit content exactly (no whitespace).
+    // One shared spot: the lead person's avatar (you, when you are there) with a "+N" badge and a
+    // "Name + N others" label. Tapping it opens the app's grid of everyone at this spot.
     const el = document.createElement('div');
     el.className = 'cluster';
-    const shown = usersInCluster.slice(0, 3);
-    const hasMore = usersInCluster.length > 3;
-    const parts = [];
-    for (const u of shown) {{
-      const img = u.profile_image || ('https://placehold.co/100x100/1a0a24/B026FF?text=' + encodeURIComponent((u.display_name||'?').slice(0,1)));
-      parts.push('<div class="av"><img src="'+img+'" onerror="this.src=\\'https://placehold.co/100x100/1a0a24/B026FF?text=?\\'" /></div>');
-    }}
-    if (hasMore) parts.push('<div class="ellipsis">…</div>');
-    parts.push('<div class="tail"></div>');
-    el.innerHTML = parts.join('');
+    el.__users = usersInCluster;
+    const lead = usersInCluster.find(u => u.isSelf || u.user_id === meIdRef.id) || usersInCluster[0];
+    const others = usersInCluster.length - 1;
+    const first = String(lead.display_name || '').trim().split(/\\s+/)[0] || 'Someone';
+    const img = lead.profile_image || ('https://placehold.co/100x100/1a0a24/B026FF?text=' + encodeURIComponent((lead.display_name||'?').slice(0,1)));
+    el.innerHTML = '<div class="av"><img src="'+escHtml(img)+'" onerror="this.src=\\'https://placehold.co/100x100/1a0a24/B026FF?text=?\\'" /><div class="badge">+' + others + '</div></div>' +
+                   '<div class="grp-label">' + escHtml(first) + ' + ' + others + ' other' + (others === 1 ? '' : 's') + '</div>' +
+                   '<div class="tail"></div>';
     el.addEventListener('click', () => {{
-      try {{
-        const b = new mapboxgl.LngLatBounds();
-        usersInCluster.forEach(u => {{ b.extend([u.lng, u.lat]); }});
-        const sw = b.getSouthWest(), ne = b.getNorthEast();
-        const sameSpot = sw && ne && Math.abs(sw.lng - ne.lng) < 1e-5 && Math.abs(sw.lat - ne.lat) < 1e-5;
-        if (sameSpot) {{
-          map.flyTo({{ center: [usersInCluster[0].lng, usersInCluster[0].lat], zoom: Math.max(map.getZoom()+2.2, 16), speed: 1.1, curve: 1.5, essential: true }});
-        }} else {{
-          map.fitBounds(b, {{ padding: {{ top: 120, bottom: 220, left: 80, right: 80 }}, maxZoom: 16, duration: 900, essential: true }});
-        }}
-        post({{ type: 'cluster:click', user_ids: usersInCluster.map(u => u.user_id) }});
-      }} catch(e) {{}}
+      post({{ type: 'cluster:click', user_ids: (el.__users || usersInCluster).map(u => u.user_id) }});
     }});
     return el;
   }}
@@ -2818,21 +2821,8 @@ async def mapbox_html(token: str, style: str = "geobeats"):
             // can't easily transfer JS listeners, so re-attach explicitly
             // for clusters (solo bubbles delegate clicks via map events).
             if (spec.kind === 'cluster') {{
-              // Rebuild click handler on the live element (mirrors makeClusterEl)
-              el.onclick = () => {{
-                try {{
-                  const b = new mapboxgl.LngLatBounds();
-                  spec.users.forEach(u => {{ b.extend([u.lng, u.lat]); }});
-                  const sw = b.getSouthWest(), ne = b.getNorthEast();
-                  const sameSpot = sw && ne && Math.abs(sw.lng - ne.lng) < 1e-5 && Math.abs(sw.lat - ne.lat) < 1e-5;
-                  if (sameSpot) {{
-                    map.flyTo({{ center: [spec.users[0].lng, spec.users[0].lat], zoom: Math.max(map.getZoom()+2.2, 16), speed: 1.1, curve: 1.5, essential: true }});
-                  }} else {{
-                    map.fitBounds(b, {{ padding: {{ top: 120, bottom: 220, left: 80, right: 80 }}, maxZoom: 16, duration: 900, essential: true }});
-                  }}
-                  post({{ type: 'cluster:click', user_ids: spec.users.map(u => u.user_id) }});
-                }} catch(e) {{}}
-              }};
+              // The click listener from makeClusterEl reads el.__users, so just refresh it.
+              el.__users = spec.users;
             }}
             existing.__sig = spec.sig;
           }} catch(e) {{}}
