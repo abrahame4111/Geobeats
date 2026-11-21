@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Platform } from "react-native";
+import { NativeModules, Platform } from "react-native";
 
 const BACKEND_URL = process.env.BACKEND_URL as string;
 
@@ -119,6 +119,7 @@ export async function playerAction(
   extra: { track_uri?: string; position_ms?: number; device_id?: string } = {}
 ) {
   const t = await ensureFreshToken(auth);
+  console.log("[player]", action, extra.track_uri || "-", "pos=" + (extra.position_ms ?? "-"), "dev=" + (extra.device_id ? "yes" : "no"));
   return api(`/api/spotify/${action}`, {
     method: "POST",
     body: JSON.stringify({ access_token: t, ...extra }),
@@ -183,6 +184,34 @@ export async function getThisDeviceId(auth: StoredAuth): Promise<string | null> 
     return null;
   }
 }
+/**
+ * Play a track on THIS phone through the Spotify app (App Remote SDK) - works without the phone being in the Web API
+ * device list. Throws when Spotify isn't installed, the app isn't registered in the Spotify dashboard, or the user
+ * denies the one-time "allow" prompt; callers then fall back to the Web API.
+ */
+export async function remotePlay(trackUri: string, positionMs: number): Promise<void> {
+  const mod: any = (NativeModules as any).GeoBeatsSpotify;
+  const clientId = process.env.SPOTIFY_CLIENT_ID;
+  if (!mod || !clientId) throw new Error("Spotify remote not available");
+  console.log("[remote] play", trackUri, "pos=" + positionMs);
+  try {
+    await mod.play(clientId, trackUri, positionMs);
+  } catch (e: any) {
+    // First use on this phone: Spotify needs the user to allow GeoBeats once, then the play is retried.
+    if (!/authoriz/i.test(String(e?.message || e))) throw e;
+    console.log("[remote] needs one-time Spotify authorization");
+    await mod.authorize(clientId);
+    await mod.play(clientId, trackUri, positionMs);
+  }
+}
+
+export async function remotePause(): Promise<void> {
+  const mod: any = (NativeModules as any).GeoBeatsSpotify;
+  const clientId = process.env.SPOTIFY_CLIENT_ID;
+  if (!mod || !clientId) throw new Error("Spotify remote not available");
+  await mod.pause(clientId);
+}
+
 export async function playNow(auth: StoredAuth, trackUri: string, deviceId?: string) {
   const t = await ensureFreshToken(auth);
   return api(`/api/spotify/play-now`, {

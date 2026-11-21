@@ -15,6 +15,9 @@
   - `GOOGLE_MAPS_API_KEY` – also returned by `GET /api/maps/key`
   - `MAPBOX_TOKEN` – public `pk.` token; without it the app falls back to the flat Google map
     instead of the 3D Mapbox globe.
+  - `SPOTIFY_CLIENT_ID` – public Spotify app id for the App Remote SDK (`SpotifyRemoteModule.kt`, libs in
+    `frontend/android/app/libs`). The Spotify dashboard needs package `live.geobeats.app`, the signing SHA-1 and the
+    redirect URI `geobeats://spotify-remote`; the one-time "allow GeoBeats" step must start from GeoBeats on screen.
 - Spotify login returns to the app through the deep link `geobeats://auth-success`.
 - Backend location endpoints need the user's Spotify bearer token; the app sends it (see `src/api.ts`, `MapScreen`).
 - Never put tokens, keys or `.env` contents in commits, docs or chat. Ask the user for a token; do not invent one.
@@ -39,5 +42,5 @@
 - There is no iOS project (it went through Expo/EAS and was removed with Expo).
 
 ## Builds
-Ask the user before starting any build, and number every build (next phone build: **114**; `versionCode` in `frontend/android/app/build.gradle`). Full rules: `CLAUDE.md` on the `main` branch.
+Ask the user before starting any build, and number every build (next phone build: **123**; `versionCode` in `frontend/android/app/build.gradle`). Full rules: `CLAUDE.md` on the `main` branch.
 - The release APK keeps only `arm64-v8a` and stores native libs compressed (13 MB instead of 48 MB), so it fits under the 30 MB file-send limit and installs on any current phone (e.g. Pixel 6).

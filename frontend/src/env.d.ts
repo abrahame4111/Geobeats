@@ -4,5 +4,6 @@ declare const process: {
     BACKEND_URL?: string;
     GOOGLE_MAPS_API_KEY?: string;
     MAPBOX_TOKEN?: string;
+    SPOTIFY_CLIENT_ID?: string;
   };
 };

@@ -22,6 +22,7 @@ import SongRadarFab, { RadarResult } from "../components/SongRadarFab";
 import SongFoundCard, { SongFoundData } from "../components/SongFoundCard";
 import FloatingReactions, { FloatingReaction } from "../components/FloatingReactions";
 import ListenersSheet from "../components/ListenersSheet";
+import ClusterGrid from "../components/ClusterGrid";
 import {
   BACKEND_URL,
   Friend,
@@ -37,6 +38,7 @@ import {
   getFriends,
   loadAuth,
   playerAction,
+  remotePlay,
   setRepeat,
 } from "../api";
 import { timeAgo } from "../timeAgo";
@@ -69,6 +71,9 @@ export default function MapScreen() {
   // so we retry as soon as the user comes back to the app after Spotify was opened.
   const needsSpotifyRef = useRef(false);
   const wakeTriesRef = useRef(0);
+  const syncRetryRef = useRef<any>(null);
+  const syncBusyRef = useRef(false);
+  const syncBusySinceRef = useRef(0);
   const lastSyncToastRef = useRef(0);
   // Tracks what we last actually applied to Spotify so we can suppress
   // redundant play() calls (which Spotify treats as full-restart and
@@ -113,6 +118,7 @@ export default function MapScreen() {
   // When a shared bubble (cluster) is tapped, we scope the Listeners sheet to
   // just those people so the user sees "who's here". null = show everyone.
   const [focusedClusterIds, setFocusedClusterIds] = useState<string[] | null>(null);
+  const [clusterGridIds, setClusterGridIds] = useState<string[] | null>(null);
   const mapRef = useRef<SoundMapHandle>(null);
   const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([]);
   const [hasSpotify, setHasSpotify] = useState(true); // optimistic — assume open until proven otherwise
@@ -279,6 +285,10 @@ export default function MapScreen() {
   const handleWsMessage = (raw: any) => {
     try {
       const data = typeof raw === "string" ? JSON.parse(raw) : raw;
+      if (typeof data?.type === "string" && data.type.startsWith("session:")) {
+        const it = data.track?.item || data.track;
+        console.log("[ws-session]", data.type, "host=" + (data.host_id ? "yes" : "no"), "track=" + (it?.name || "none"), "uri=" + (it?.uri || "none"), "playing=" + data.is_playing, "pos=" + data.position_ms);
+      }
 
       // ---- New server v2 message types ----
       if (data.type === "initial_state") {
@@ -665,6 +675,14 @@ export default function MapScreen() {
         const playing = !!cp?.is_playing;
         const item = cp?.item || null;
         const ws = wsRef.current;
+        console.log(
+          "[pull]",
+          "is_playing=" + cp?.is_playing,
+          "type=" + cp?.currently_playing_type,
+          "item=" + (item?.name || "none"),
+          "keys=" + Object.keys(cp || {}).join(","),
+          "ws=" + (ws ? ws.readyState : "none")
+        );
 
         // ----- Autoplay-blocking: detect track URI change and pause if the
         // new track wasn't queued via this app (Spotify Autoplay kicked in).
@@ -790,7 +808,8 @@ export default function MapScreen() {
           );
         }
       } catch (e) {
-        // Token may be expired or no active device, ignore
+        // Token may be expired or no active device
+        console.warn("[pull] failed", String((e as any)?.message || e));
       }
     };
     pull();
@@ -823,6 +842,20 @@ export default function MapScreen() {
   const SYNC_DRIFT_THRESHOLD_MS = 3500;
   const applySync = async (force: boolean = false) => {
     if (!auth) return;
+    // One sync at a time: the host's update and sync messages arrive together, and overlapping play commands
+    // keep interrupting each other so Spotify never settles.
+    // (A lock older than 60s is treated as stuck and ignored, so one hung call can never block listen-along.)
+    if (syncBusyRef.current && Date.now() - syncBusySinceRef.current < 60_000) return;
+    syncBusyRef.current = true;
+    syncBusySinceRef.current = Date.now();
+    try {
+      await applySyncOnce(force);
+    } finally {
+      syncBusyRef.current = false;
+    }
+  };
+  const applySyncOnce = async (force: boolean) => {
+    if (!auth) return;
     const sync = pendingSyncRef.current;
     if (!sync || !sync.track) { console.log("[sync] skip: no track from the host"); return; }
     try {
@@ -846,23 +879,45 @@ export default function MapScreen() {
         drift = Math.abs(targetPos - projectedPos);
       }
 
+      // Give a play command time to take effect before judging drift or re-sending it.
+      const settling = last.uri === uri && last.is_playing && Date.now() - last.appliedAt < 12_000;
       const shouldApply =
         force ||
         trackChanged ||
         playStateChanged ||
-        (sync.is_playing && drift > SYNC_DRIFT_THRESHOLD_MS);
+        (sync.is_playing && drift > SYNC_DRIFT_THRESHOLD_MS && !settling);
 
       if (!shouldApply) return; // already in sync, do nothing
       console.log("[sync] apply", uri, "playing=" + !!sync.is_playing, "pos=" + targetPos, "force=" + force);
 
       if (sync.is_playing) {
-        // Force it onto THIS phone. If the phone isn't in Spotify's device list, treat it like "no device" (below)
-        // so Spotify gets woken instead of the song starting on some other speaker.
-        const deviceId = await getThisDeviceId(auth);
-        if (!deviceId) throw new Error("404: No Spotify devices available - this phone is not listed");
-        console.log("[sync] play on device", deviceId);
-        await playerAction("play", auth, { track_uri: uri, position_ms: targetPos, device_id: deviceId });
-        console.log("[sync] play ok");
+        // Preferred: the Spotify app on THIS phone plays it directly (App Remote SDK), no device list needed.
+        let played = false;
+        try {
+          await remotePlay(uri, targetPos);
+          console.log("[sync] remote play ok");
+          played = true;
+        } catch (e: any) {
+          console.log("[sync] remote play failed, using Web API:", String(e?.message || e));
+        }
+        if (!played) {
+          // Fallback: Web API, forced onto THIS phone. If the phone isn't in Spotify's device list, treat it like
+          // "no device" (below) so we retry quietly instead of the song starting on some other speaker.
+          const deviceId = await getThisDeviceId(auth);
+          if (!deviceId) throw new Error("404: No Spotify devices available - this phone is not listed");
+          console.log("[sync] play on device", deviceId);
+          // Start the song first, then seek: sending a position with the very first command can leave Spotify idle.
+          await playerAction("play", auth, { track_uri: uri, device_id: deviceId });
+          console.log("[sync] play ok");
+          if (targetPos > 2000) {
+            await new Promise((r) => setTimeout(r, 1200));
+            const seekTo = targetPos + 1200;
+            try { await playerAction("seek", auth, { position_ms: seekTo, device_id: deviceId }); console.log("[sync] seek ok", seekTo); }
+            catch (e: any) { console.log("[sync] seek failed", String(e?.message || e)); }
+          }
+        }
+        needsSpotifyRef.current = false;
+        if (syncRetryRef.current) { clearInterval(syncRetryRef.current); syncRetryRef.current = null; }
         appliedSyncRef.current = {
           uri,
           is_playing: true,
@@ -890,15 +945,22 @@ export default function MapScreen() {
       if (/403|Premium/i.test(msg)) {
         toastOnce("PREMIUM NEEDED", "Spotify Premium is required to listen along");
       } else if (/404|No Spotify devices/i.test(msg)) {
-        // Spotify is open but idle in the background: Android drops idle phones from Spotify's device list, so
-        // there is nothing to play on. Open Spotify to wake it, then retry when the user comes back here.
+        // Spotify is idle in the background: Android drops idle phones from Spotify's device list, so there is
+        // nothing to play on. Never launch Spotify ourselves (it can pop up Jam invites); retry quietly for a
+        // minute so the song starts the moment the phone shows up in the list.
         needsSpotifyRef.current = true;
-        if (wakeTriesRef.current < 2) {
-          wakeTriesRef.current += 1;
-          toastOnce("OPEN SPOTIFY", "Spotify is asleep on this phone. Opening it - come back here and the song starts");
-          Linking.openURL("spotify://").catch(() =>
-            showToast("SPOTIFY NOT FOUND", "Install or open Spotify, then tap JOIN again", "ghost")
-          );
+        toastOnce("OPEN SPOTIFY ONCE", "This phone isn't visible to Spotify yet - the song starts as soon as it is");
+        if (!syncRetryRef.current) {
+          let tries = 0;
+          syncRetryRef.current = setInterval(() => {
+            tries += 1;
+            if (tries > 15 || !needsSpotifyRef.current || !pendingSyncRef.current) {
+              clearInterval(syncRetryRef.current);
+              syncRetryRef.current = null;
+              return;
+            }
+            applySync(true);
+          }, 4000);
         }
       } else {
         toastOnce("SYNC FAILED", "Couldn't start the song - try JOIN again");
@@ -1070,10 +1132,37 @@ export default function MapScreen() {
 
   const handlePlayPause = async () => {
     if (!auth) return;
+    if (myIsPlaying) {
+      try { await playerAction("pause", auth, {}); setMyIsPlaying(false); } catch (e) { console.warn("[play] pause failed", e); }
+      return;
+    }
+    // Start playback on THIS phone. Resume first; if Spotify has nothing to resume (no recent context), start the
+    // last track seen on this account instead.
+    const deviceId = (await getThisDeviceId(auth)) || undefined;
+    const lastUri = (myTrackRef.current?.item?.uri as string | undefined) || lastUriRef.current || undefined;
     try {
-      if (myIsPlaying) await playerAction("pause", auth, {});
-      else await playerAction("play", auth, { device_id: (await getThisDeviceId(auth)) || undefined });
-    } catch {}
+      await playerAction("play", auth, { device_id: deviceId });
+      console.log("[play] resume ok", deviceId);
+      setMyIsPlaying(true);
+      return;
+    } catch (e) {
+      console.log("[play] resume failed", String(e));
+    }
+    if (lastUri) {
+      try {
+        await playerAction("play", auth, { track_uri: lastUri, device_id: deviceId });
+        console.log("[play] last track ok", lastUri);
+        setMyIsPlaying(true);
+        return;
+      } catch (e) {
+        console.log("[play] last track failed", String(e));
+      }
+    }
+    showToast(
+      deviceId ? "NOTHING TO PLAY" : "OPEN SPOTIFY ONCE",
+      deviceId ? "Search for a song to start playing" : "Spotify doesn't see this phone yet",
+      "ghost"
+    );
   };
   const handleNext = async () => { if (!auth) return; try { await playerAction("next", auth, {}); } catch {} };
   const handlePrev = async () => { if (!auth) return; try { await playerAction("previous", auth, {}); } catch {} };
@@ -1156,8 +1245,8 @@ export default function MapScreen() {
         myLocation={myLocation}
         onMarkerPress={handleMarker}
         onClusterPress={(ids) => {
-          setFocusedClusterIds(ids && ids.length ? ids : null);
-          setListenersOpen(true);
+          // A shared spot ("Abraham + 5 others"): open the watch-style grid of everyone there.
+          setClusterGridIds(ids && ids.length ? ids : null);
         }}
         mapStyle={mapStyle}
       />
@@ -1258,6 +1347,23 @@ export default function MapScreen() {
             <Text style={styles.toastSubtitle}>{toast.subtitle}</Text>
           </View>
         </Animated.View>
+      )}
+
+      {clusterGridIds && (
+        <ClusterGrid
+          users={(markers as any[]).filter((m) => clusterGridIds.includes(m.user_id))}
+          selfId={auth?.user_id}
+          onSelect={(uid) => setSelectedUserId(uid)}
+          onBack={() => {
+            // Back closes the song card first (leaving a listen-along if that card is the host), then the grid.
+            if (selectedUserId) {
+              if (hostId && hostId === selectedUserId) leaveSession();
+              setSelectedUserId(null);
+            } else {
+              setClusterGridIds(null);
+            }
+          }}
+        />
       )}
 
       {selectedUser && (

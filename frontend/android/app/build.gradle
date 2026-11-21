@@ -88,8 +88,10 @@ android {
         applicationId "live.geobeats.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 113
-        versionName "1.0.1 (build 113)"
+        versionCode 122
+        versionName "1.0.1 (build 122)"
+        // Redirect the Spotify auth library (one-time "allow GeoBeats to control Spotify") returns to: geobeats://spotify-remote
+        manifestPlaceholders = [redirectSchemeName: "geobeats", redirectHostName: "spotify-remote"]
         // 64-bit ARM phones only (every current phone, e.g. Pixel 6): drops the x86 and 32-bit copies of the native
         // libraries, which is most of the APK's size.
         ndk { abiFilters "arm64-v8a" }
@@ -123,6 +125,12 @@ android {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
+
+    // Spotify App Remote SDK (plays a song on this phone through the Spotify app; see SpotifyRemoteModule.kt)
+    implementation files('libs/spotify-app-remote-release-0.8.0.aar')
+    implementation files('libs/spotify-auth-release-2.1.0.aar')
+    implementation "androidx.browser:browser:1.5.0"
+    implementation "com.google.code.gson:gson:2.10.1"
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

@@ -6,7 +6,7 @@ module.exports = {
   plugins: [
     [
       'transform-inline-environment-variables',
-      { include: ['BACKEND_URL', 'GOOGLE_MAPS_API_KEY', 'MAPBOX_TOKEN'] },
+      { include: ['BACKEND_URL', 'GOOGLE_MAPS_API_KEY', 'MAPBOX_TOKEN', 'SPOTIFY_CLIENT_ID'] },
     ],
   ],
 };
