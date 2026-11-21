@@ -2573,21 +2573,33 @@ async def mapbox_html(token: str, style: str = "geobeats"):
     user-select: none;
     z-index: 2;
   }}
-  /* Single-avatar group: lead avatar + "+N" badge + "Name + N others" label */
-  .cluster .av {{ overflow: visible; margin-left: 0; }}
+  /* Group pin: lead avatar on top (white ring + "+N" badge) and a white pill around only the
+     "Name + N others" text underneath it. */
+  .cluster {{
+    flex-direction: column; align-items: center;
+    background: transparent; padding: 0; border-radius: 0; box-shadow: none;
+  }}
+  .cluster .av {{
+    width: 54px; height: 54px; margin-left: 0; overflow: visible;
+    border: 3px solid #fff; border-radius: 50%; background: #1a0a24;
+    box-shadow: 0 6px 16px rgba(20, 0, 40, 0.45), 0 1px 3px rgba(0, 0, 0, 0.25);
+  }}
   .cluster .av img {{ border-radius: 50%; }}
   .cluster .badge {{
-    position: absolute; right: -7px; bottom: -7px;
+    position: absolute; right: -10px; top: -10px;
     min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box;
     border-radius: 11px; background: #B026FF; color: #fff;
     font: 800 12px/22px system-ui, -apple-system, sans-serif; text-align: center;
     box-shadow: 0 0 0 2px #fff; z-index: 3;
   }}
   .cluster .grp-label {{
-    margin: 0 14px 0 12px; max-width: 150px; z-index: 2;
-    color: #1a0a24; font: 800 14px/1 system-ui, -apple-system, sans-serif;
+    margin-top: 6px; padding: 6px 12px; max-width: 170px; z-index: 2;
+    background: #fff; border-radius: 999px;
+    box-shadow: 0 6px 16px rgba(20, 0, 40, 0.4), inset 0 0 0 1px rgba(176, 38, 255, 0.10);
+    color: #1a0a24; font: 800 13px/1 system-ui, -apple-system, sans-serif;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }}
+  .cluster .tail {{ bottom: -6px; width: 14px; height: 14px; }}
   /* Tap feedback */
   .cluster:active {{ transform: scale(calc(var(--marker-scale, 1) * 0.94)); }}
 
