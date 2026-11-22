@@ -1089,10 +1089,13 @@ async def search_spotify(q: str = Query(...), access_token: str = Query(...)):
         async with httpx.AsyncClient() as http_client:
             response = await http_client.get(
                 "https://api.spotify.com/v1/search",
-                params={"q": q, "type": "track", "limit": 30},
+                # Spotify caps search at 10 results per request for Development Mode apps (since Feb 2026);
+                # asking for more is rejected with 400 "Invalid limit".
+                params={"q": q, "type": "track", "limit": 10},
                 headers={"Authorization": f"Bearer {access_token}"}
             )
             if response.status_code != 200:
+                logger.warning("spotify search failed: %s %s", response.status_code, response.text[:200])
                 raise HTTPException(status_code=response.status_code, detail="Search failed")
             return response.json()
     except HTTPException:
