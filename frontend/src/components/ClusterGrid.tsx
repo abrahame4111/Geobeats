@@ -28,6 +28,21 @@ const smooth01 = (x: number) => {
   return t * t * (3 - 2 * t);
 };
 
+// Lens: icon scale S(t) (t = 0 in the middle of the screen, about 1 at the edge of the lens), plus a position warp built
+// from its running integral, so the gap between neighbours shrinks together with the icons and the small outer ones
+// pack tightly instead of drifting apart.
+const S = (t: number) => Math.max(MIN_SCALE, 1 - 0.16 * smooth01(t / 0.6) - (1 - 0.16 - MIN_SCALE) * smooth01((t - 0.55) / 0.5));
+const STEP = 0.01;
+const TMAX = 3;
+const WARP: number[] = [0];
+for (let i = 1; i <= TMAX / STEP; i++) WARP.push(WARP[i - 1] + S((i - 0.5) * STEP) * STEP);
+const integral = (t: number) => {
+  const f = Math.min(t, TMAX) / STEP;
+  const i = Math.floor(f);
+  if (i >= WARP.length - 1) return WARP[WARP.length - 1] + (t - TMAX) * MIN_SCALE;
+  return WARP[i] + (WARP[i + 1] - WARP[i]) * (f - i);
+};
+
 /** Rows of three (last row centred), laid out around the middle of the screen. */
 function gridCells(n: number): Array<{ x: number; y: number }> {
   const rows = Math.ceil(n / COLS);
@@ -126,21 +141,17 @@ export default function ClusterGrid({ users, selfId, onSelect, onBack }: Props) 
   const cx = W / 2;
   const cy = H / 2;
   // The lens is an ellipse that follows the screen's shape: icons beyond it are at their smallest.
-  const ax = W * 0.6;
-  const ay = H * 0.34;
+  const ax = W * 0.7;
+  const ay = H * 0.44;
 
   const items = ordered.map((u, i) => {
     // Grid position relative to the middle of the screen (the grid itself is centred on it).
     const rx = cells[i].x + offset.current.x;
     const ry = cells[i].y + offset.current.y;
-    const d = Math.hypot(rx, ry);
     const t = Math.hypot(rx / ax, ry / ay); // 0 in the middle, 1 at the edge of the lens
-    // Full size in the middle, a little smaller around it, then dropping off quickly toward the edge.
-    const scale = 1 - 0.16 * smooth01(t / 0.6) - (1 - 0.16 - MIN_SCALE) * smooth01((t - 0.55) / 0.5);
-    // Spread icons out a little around the middle (magnified), and pull the far ones in so they pack together.
-    const spread = 1 + 0.14 * (1 - smooth01(t / 0.7)) - 0.26 * smooth01((t - 0.6) / 0.5);
-    const k = d > 0 ? spread : 1;
-    const size = BASE * Math.max(scale, MIN_SCALE);
+    const scale = S(t);
+    const k = t > 0 ? integral(t) / t : 1;
+    const size = BASE * scale;
     return { u, size, left: cx + rx * k - size / 2, top: cy + ry * k - size / 2, scale };
   });
 
