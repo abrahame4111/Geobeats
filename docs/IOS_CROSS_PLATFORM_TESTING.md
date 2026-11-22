@@ -40,3 +40,11 @@ Run the lightweight source guardrails before a native build:
 cd frontend
 npm run test:ios-contract
 ```
+
+## TestFlight workflow
+
+The **TestFlight build** GitHub Action is manual-only. Run it from the branch
+you want to build, choose the `production` profile, and it will validate the
+client before queuing EAS and TestFlight submission. It requires the existing
+repository `EXPO_TOKEN` secret. `IOSBUNDLEID` is optional; when present, it is
+applied only to the CI build and never written back to the repository.

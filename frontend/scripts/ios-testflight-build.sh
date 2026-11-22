@@ -6,7 +6,6 @@ FRONTEND_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${FRONTEND_DIR}"
 
 PROFILE="${1:-production}"
-WHAT_TO_TEST="${WHAT_TO_TEST:-GeoBeats iOS TestFlight verification build. Focus: Spotify login, map loading, and multi-user visibility.}"
 MESSAGE="${MESSAGE:-iOS TestFlight build $(date -u +"%Y-%m-%dT%H:%M:%SZ")}"
 
 EAS_CMD=(npx --yes eas-cli@latest)
@@ -16,8 +15,10 @@ echo "profile=${PROFILE}"
 echo "mode=low-output,no-wait,auto-submit"
 echo
 
+node scripts/apply-ios-bundle-id.js
+
 echo "1/3 validating iOS config"
-npm run test:ios-config --if-present
+npm run test:ios-contract
 
 echo
 echo "2/3 validating TypeScript"
@@ -25,6 +26,9 @@ npx tsc --noEmit --pretty false
 
 echo
 echo "3/3 starting EAS build and TestFlight upload"
+# Do not pass a TestFlight changelog note here. EAS treats that as an
+# Enterprise-only submission feature, which would reject an otherwise valid
+# build before it reaches TestFlight.
 "${EAS_CMD[@]}" build \
   --platform ios \
   --profile "${PROFILE}" \
@@ -32,8 +36,7 @@ echo "3/3 starting EAS build and TestFlight upload"
   --non-interactive \
   --no-wait \
   --build-logger-level warn \
-  --message "${MESSAGE}" \
-  --what-to-test "${WHAT_TO_TEST}"
+  --message "${MESSAGE}"
 
 echo
 echo "Build queued. Check concise status with:"

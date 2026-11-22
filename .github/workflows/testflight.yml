@@ -1,0 +1,58 @@
+name: TestFlight build
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: EAS build profile
+        required: true
+        default: production
+        type: choice
+        options:
+          - production
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    name: Queue iOS TestFlight build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Confirm EXPO_TOKEN is configured
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "${EXPO_TOKEN}" ]; then
+            echo "Missing GitHub secret: EXPO_TOKEN"
+            exit 1
+          fi
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Validate iOS cross-platform baseline
+        working-directory: frontend
+        run: |
+          npm run test:ios-contract
+          npx tsc --noEmit --pretty false
+
+      - name: Queue EAS production build and TestFlight upload
+        working-directory: frontend
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          IOS_BUNDLE_ID: ${{ vars.IOSBUNDLEID }}
+        run: npm run ios:testflight:build -- "${{ inputs.profile }}"
