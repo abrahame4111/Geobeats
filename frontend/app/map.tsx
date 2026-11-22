@@ -38,6 +38,11 @@ import {
   setRepeat,
 } from "../src/api";
 import { timeAgo } from "../src/timeAgo";
+import {
+  clearIOSSpotifyRemote,
+  pauseIOSSpotifyRemote,
+  playOnIOSSpotifyRemote,
+} from "../src/spotifyRemote";
 
 const GOOGLE_MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY as string;
 const EMPTY_FRIENDS: FriendsData = { friends: [], incoming: [], outgoing: [] };
@@ -845,7 +850,11 @@ export default function MapScreen() {
       if (!shouldApply) return; // already in sync, do nothing
 
       if (sync.is_playing) {
-        await playerAction("play", auth, { track_uri: uri, position_ms: targetPos });
+        if (Platform.OS === "ios") {
+          await playOnIOSSpotifyRemote(uri, targetPos);
+        } else {
+          await playerAction("play", auth, { track_uri: uri, position_ms: targetPos });
+        }
         appliedSyncRef.current = {
           uri,
           is_playing: true,
@@ -853,7 +862,11 @@ export default function MapScreen() {
           appliedPositionMs: targetPos,
         };
       } else {
-        await playerAction("pause", auth, {});
+        if (Platform.OS === "ios") {
+          await pauseIOSSpotifyRemote();
+        } else {
+          await playerAction("pause", auth, {});
+        }
         appliedSyncRef.current = {
           uri,
           is_playing: false,
@@ -862,7 +875,9 @@ export default function MapScreen() {
         };
       }
     } catch (e) {
-      // user may not have an active Spotify device; silent fail
+      if (Platform.OS === "ios") {
+        showToast("SPOTIFY PLAYBACK", "Open Spotify and approve playback control, then try again", "ghost");
+      }
     }
   };
 
@@ -999,7 +1014,10 @@ export default function MapScreen() {
       // Best-effort — silently ignore if the user has no active device or
       // their token is briefly stale; the next pull() will reconcile.
       try { await setRepeat(auth, "off"); } catch {}
-      try { await playerAction("pause", auth, {}); } catch {}
+      try {
+        if (Platform.OS === "ios") await pauseIOSSpotifyRemote();
+        else await playerAction("pause", auth, {});
+      } catch {}
       // Optimistic local state so the UI updates immediately without
       // waiting for the next 5s poll cycle.
       setMyIsPlaying(false);
@@ -1037,6 +1055,7 @@ export default function MapScreen() {
   const handlePrev = async () => { if (!auth) return; try { await playerAction("previous", auth, {}); } catch {} };
 
   const handleLogout = async () => {
+    await clearIOSSpotifyRemote();
     await clearAuth();
     router.replace("/");
   };

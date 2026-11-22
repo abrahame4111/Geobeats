@@ -76,6 +76,14 @@
       ],
       "expo-audio",
       "expo-asset"
+      ,[
+        "@wwdrew/expo-spotify-sdk",
+        {
+          "clientID": "f50dc62b9eab4292a2b0c48992ef153f",
+          "scheme": "geobeats",
+          "host": "spotify-remote"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

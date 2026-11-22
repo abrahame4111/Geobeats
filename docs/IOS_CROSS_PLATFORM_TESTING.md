@@ -17,10 +17,19 @@ production backend and WebSocket protocol.
 
 ## Remaining native playback work
 
-The Android app uses Spotify App Remote through a Kotlin module. An iOS
-equivalent still needs to be added using Spotify's iOS SDK and a small Swift
-native module. Until then, a test iPhone must have Spotify open and visible to
-Spotify Connect for Web API playback commands to start it reliably.
+The iOS client uses an Expo-native bridge to Spotify App Remote. On its first
+listen-along action, the user approves native playback control in Spotify; the
+bridge then starts, pauses, and seeks the installed Spotify app directly.
+
+Before a device test, add this exact redirect URI to the existing Spotify
+Developer Dashboard application and enable its iOS SDK integration:
+
+```text
+geobeats://spotify-remote
+```
+
+The iPhone must have the Spotify app installed and signed in. Spotify Premium
+is required for reliable on-demand track playback.
 
 ## Test order
 
