@@ -45,3 +45,5 @@ android/.idea/
 # iOS build output and CocoaPods checkout
 ios/Pods/
 ios/build/
+
+ios/.xcode.env.local
