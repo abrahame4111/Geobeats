@@ -1,6 +1,7 @@
 import React, { useEffect, useImperativeHandle, useMemo, useRef, useState, forwardRef } from "react";
 import { Platform, StyleSheet, View, Text, ActivityIndicator } from "react-native";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
+import { BACKEND_URL } from "../api";
 
 export type MapMarker = {
   user_id: string;
@@ -249,7 +250,7 @@ function buildHtml(apiKey: string): string {
 
 function SoundMapViewInner({ apiKey, markers, myLocation, onMarkerPress, onClusterPress, mapStyle = "geobeats" }: Props, ref: React.Ref<SoundMapHandle>) {
   const mapUrl = useMemo(() => {
-    const base = (process.env.EXPO_PUBLIC_BACKEND_URL as string) || "";
+    const base = BACKEND_URL;
     const mbxToken = (process.env.EXPO_PUBLIC_MAPBOX_TOKEN as string) || "";
     // Cache-buster + style key in the URL so when the user toggles theme the
     // WebView remounts to a fresh /api/mapbox.html with the new base style.

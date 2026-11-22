@@ -1,12 +1,21 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-// Keep the production default in one place. EAS can override this with
-// EXPO_PUBLIC_BACKEND_URL, while local development can point at a local API.
+export const PRODUCTION_BACKEND_URL = "https://geobeats-api-0zag.onrender.com";
+const RETIRED_BACKEND_URL = "https://geobeats-api.onrender.com";
+
+// A prior EAS production environment still pointed at the retired service.
+// Never let that stale public build variable split iOS away from Android and
+// the current API. Other values remain useful for local development.
+export function resolveBackendUrl(value = process.env.EXPO_PUBLIC_BACKEND_URL): string {
+  const configured = (value || "").replace(/\/$/, "");
+  return !configured || configured === RETIRED_BACKEND_URL
+    ? PRODUCTION_BACKEND_URL
+    : configured;
+}
+
 // The mobile client, map WebView, REST calls, and WebSocket must all use this
 // same origin or cross-platform sessions will never meet each other.
-const BACKEND_URL = (
-  process.env.EXPO_PUBLIC_BACKEND_URL || "https://geobeats-api-0zag.onrender.com"
-).replace(/\/$/, "");
+const BACKEND_URL = resolveBackendUrl();
 
 export const STORAGE_KEYS = {
   ACCESS: "sm_access_token",

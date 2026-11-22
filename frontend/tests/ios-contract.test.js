@@ -15,7 +15,8 @@ const remote = fs.readFileSync(path.join(root, "src", "spotifyRemote.ts"), "utf8
 const config = JSON.parse(fs.readFileSync(path.join(root, "app.json"), "utf8"));
 
 const assertions = [
-  [api.includes("https://geobeats-api-0zag.onrender.com"), "production backend fallback is configured"],
+  [api.includes("https://geobeats-api-0zag.onrender.com"), "production backend is configured"],
+  [api.includes("https://geobeats-api.onrender.com"), "retired backend is redirected to production"],
   [api.includes("/api/auth/login"), "current OAuth login route is used"],
   [api.includes('params.set("redirect", "1")'), "mobile OAuth requests a browser redirect"],
   [map.includes("Authorization: `Bearer ${token}`"), "authenticated WebSocket/REST presence is configured"],

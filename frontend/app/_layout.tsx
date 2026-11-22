@@ -6,13 +6,10 @@ import * as Font from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
+import { BACKEND_URL } from "../src/api";
 
 // Keep splash visible until the icon font is registered.
 SplashScreen.preventAutoHideAsync().catch(() => {});
-
-const BACKEND =
-  process.env.EXPO_PUBLIC_BACKEND_URL ||
-  "https://geobeats-api-0zag.onrender.com";
 
 export default function RootLayout() {
   // FALLBACK FONT LOADING (Expo SDK 54 + Expo Go bug):
@@ -30,8 +27,8 @@ export default function RootLayout() {
     (async () => {
       try {
         await Font.loadAsync({
-          ionicons: { uri: `${BACKEND}/api/assets/fonts/Ionicons.ttf` },
-          SpaceMono: { uri: `${BACKEND}/api/assets/fonts/SpaceMono-Regular.ttf` },
+          ionicons: { uri: `${BACKEND_URL}/api/assets/fonts/Ionicons.ttf` },
+          SpaceMono: { uri: `${BACKEND_URL}/api/assets/fonts/SpaceMono-Regular.ttf` },
         });
         if (!cancelled) setFontsLoaded(true);
       } catch (e: any) {
