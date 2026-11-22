@@ -27,6 +27,7 @@ yarn-error.*
 .env
 .env.*
 !.env.example
+!.env.ios.example
 
 # typescript
 *.tsbuildinfo
@@ -40,3 +41,7 @@ android/app/build/
 android/app/.cxx/
 android/local.properties
 android/.idea/
+
+# iOS build output and CocoaPods checkout
+ios/Pods/
+ios/build/

@@ -1,0 +1,52 @@
+name: iOS current-port validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - codex/ios-current-android-port
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      BACKEND_URL: ${{ vars.BACKEND_URL }}
+      MAPBOX_TOKEN: ${{ vars.MAPBOX_TOKEN }}
+      SPOTIFY_CLIENT_ID: ${{ vars.SPOTIFY_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Verify release variables are configured
+        run: |
+          test -n "$BACKEND_URL"
+          test -n "$MAPBOX_TOKEN"
+          test -n "$SPOTIFY_CLIENT_ID"
+      - name: Install JavaScript dependencies
+        working-directory: frontend
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - name: Build iOS configuration without exposing values
+        working-directory: frontend
+        run: |
+          umask 077
+          {
+            echo "BACKEND_URL=$BACKEND_URL"
+            echo "MAPBOX_TOKEN=$MAPBOX_TOKEN"
+            echo "SPOTIFY_CLIENT_ID=$SPOTIFY_CLIENT_ID"
+          } > .env
+      - name: Install iOS dependencies
+        working-directory: frontend/ios
+        run: pod install
+      - name: Validate iOS simulator build
+        working-directory: frontend/ios
+        run: >
+          xcodebuild -workspace GeoBeats.xcworkspace -scheme GeoBeats
+          -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO
+          ONLY_ACTIVE_ARCH=YES ARCHS=arm64 build

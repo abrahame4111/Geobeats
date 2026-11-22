@@ -3,6 +3,21 @@ import { NativeModules, Platform } from "react-native";
 
 const BACKEND_URL = process.env.BACKEND_URL as string;
 
+/**
+ * A network request must never leave a touch control permanently busy. Spotify can
+ * keep a Connect request open while it looks for an active device, so callers that
+ * are driven by a button use this to return control to the UI after a short wait.
+ */
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error(message)), timeoutMs);
+    promise.then(
+      (value) => { clearTimeout(timeout); resolve(value); },
+      (error) => { clearTimeout(timeout); reject(error); }
+    );
+  });
+}
+
 export const STORAGE_KEYS = {
   ACCESS: "sm_access_token",
   REFRESH: "sm_refresh_token",
@@ -143,10 +158,14 @@ export async function searchTracks(auth: StoredAuth, q: string): Promise<any> {
 
 export async function addToQueue(auth: StoredAuth, trackUri: string, deviceId?: string) {
   const t = await ensureFreshToken(auth);
-  return api(`/api/spotify/queue`, {
-    method: "POST",
-    body: JSON.stringify({ access_token: t, track_uri: trackUri, device_id: deviceId }),
-  });
+  return withTimeout(
+    api(`/api/spotify/queue`, {
+      method: "POST",
+      body: JSON.stringify({ access_token: t, track_uri: trackUri, device_id: deviceId }),
+    }),
+    15_000,
+    "Queue request timed out. Open Spotify, then try again."
+  );
 }
 
 export async function getQueue(auth: StoredAuth): Promise<any> {
