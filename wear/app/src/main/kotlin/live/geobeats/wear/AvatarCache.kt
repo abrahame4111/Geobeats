@@ -38,11 +38,13 @@ class AvatarCache(private val context: Context) {
     /** Mapbox draws an icon bitmap pixel as one screen pixel at icon-size 1 (measured on the watch), so no density scaling. */
     val iconScale: Double = 1.0
 
-    suspend fun bubbleFor(u: OnlineUser): Bitmap {
-        val key = "${u.id}|${u.image}|${u.playing}"
+    /** [others] > 0: this avatar stands for a group of people at the same spot, shown as a "+N" badge. */
+    suspend fun bubbleFor(u: OnlineUser, others: Int = 0): Bitmap {
+        val key = "${u.id}|${u.image}|${u.playing}|$others"
         cache[key]?.let { return it }
         val photo = fetch(u.image)
         val bubble = drawAvatar(photo, u.name.firstOrNull()?.uppercase() ?: "?", u.playing, avatarPx)
+        if (others > 0) drawBadge(bubble, "+$others")
         cache[key] = bubble
         return bubble
     }
@@ -55,6 +57,27 @@ class AvatarCache(private val context: Context) {
         } catch (_: Exception) {
             null
         }
+    }
+
+    /** Purple "+N" pill with a white ring in the top-right corner of the avatar. */
+    private fun drawBadge(bmp: Bitmap, text: String) {
+        val c = Canvas(bmp)
+        val s = bmp.width.toFloat()
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.textSize = s * 0.24f
+        p.typeface = Typeface.DEFAULT_BOLD
+        p.textAlign = Paint.Align.CENTER
+        val h = s * 0.32f
+        val w = maxOf(h, p.measureText(text) + h * 0.5f)
+        val r = RectF(s - w, 0f, s, h)
+        p.style = Paint.Style.FILL
+        p.color = Color.WHITE
+        c.drawRoundRect(r, h / 2, h / 2, p)
+        val inner = RectF(r.left + s * 0.02f, r.top + s * 0.02f, r.right - s * 0.02f, r.bottom - s * 0.02f)
+        p.color = 0xFFB026FF.toInt()
+        c.drawRoundRect(inner, h / 2, h / 2, p)
+        p.color = Color.WHITE
+        c.drawText(text, r.centerX(), r.centerY() + p.textSize * 0.35f, p)
     }
 
     /** All the original 88 px proportions, scaled to [s] pixels. */

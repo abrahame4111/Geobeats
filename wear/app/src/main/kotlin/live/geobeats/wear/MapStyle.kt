@@ -25,8 +25,8 @@ object MapStyle {
 
     // Palette (same values as PALETTE in the phone map page)
     private const val BG = "#05010f"
-    private const val LAND = "#1a0a2e"
-    private const val LAND_ACCENT = "#231038"
+    private const val LAND = "#8a22d8"
+    private const val LAND_ACCENT = "#a02cf2"
     private const val PARK = "#0c1f12"
     private const val WATER = "#02060f"
     private const val WATER_DEEP = "#03081a"

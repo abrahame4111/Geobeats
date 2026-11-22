@@ -169,7 +169,7 @@ fun SongCardOverlay(
                             .background(if (playing && title != null) Color(0xFF1ED760) else Color.White.copy(alpha = 0.4f))
                     )
                     BasicText(
-                        text = if (title == null) "QUIET" else if (playing) "NOW PLAYING" else "PAUSED",
+                        text = if (title == null) "NOT PLAYING" else if (playing) "NOW PLAYING" else "PAUSED",
                         style = TextStyle(
                             color = Color.White.copy(alpha = 0.7f),
                             fontSize = 8.sp,

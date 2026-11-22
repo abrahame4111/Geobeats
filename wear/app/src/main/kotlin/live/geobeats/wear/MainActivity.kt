@@ -2,10 +2,7 @@ package live.geobeats.wear
 
 import android.Manifest
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
-import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.wear.ambient.AmbientLifecycleObserver
 import androidx.activity.ComponentActivity
@@ -71,15 +68,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 
-/** The screen stays on while the app is in use and is released after this long without input. */
-private const val IDLE_SLEEP_MS = 30_000L
-
 class MainActivity : ComponentActivity() {
-    private val handler = Handler(Looper.getMainLooper())
-    private val releaseScreen = Runnable {
-        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    }
-
     private var ambient by mutableStateOf(false)
 
     /**
@@ -123,26 +112,13 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
-        handler.removeCallbacks(releaseScreen)
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         super.onPause()
     }
 
-    /** Any touch or crown turn counts as activity and restarts the 30 s countdown. */
-    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        keepAwake()
-        return super.dispatchTouchEvent(ev)
-    }
-
-    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
-        keepAwake()
-        return super.dispatchGenericMotionEvent(ev)
-    }
-
+    /** Screen stays on at full brightness for as long as GeoBeats is open (no idle dimming or timeout). */
     private fun keepAwake() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        handler.removeCallbacks(releaseScreen)
-        handler.postDelayed(releaseScreen, IDLE_SLEEP_MS)
     }
 }
 
@@ -175,6 +151,8 @@ fun GeoBeatsApp() {
     var loadFailed by remember { mutableStateOf(false) }
     var selectedId by remember { mutableStateOf<String?>(null) }
     val selected = users.firstOrNull { it.id == selectedId }
+    // A tapped group of people at one spot: the ids shown in the grid.
+    var clusterIds by remember { mutableStateOf<List<String>?>(null) }
 
     // Standalone sign-in: the watch holds its own Spotify session (no GeoBeats phone app needed).
     val store = remember { SessionStore(context) }
@@ -261,7 +239,22 @@ fun GeoBeatsApp() {
             avatars = avatars,
             // Tap someone's icon to open their song card.
             onUserTap = { selectedId = it.id },
+            selfId = session?.userId,
+            onClusterTap = { group -> clusterIds = group.map { it.id } },
         )
+
+        // Everyone at a tapped spot, as round icons on black; tap an icon for their song card.
+        clusterIds?.let { ids ->
+            val members = users.filter { it.id in ids }
+            if (members.isEmpty()) clusterIds = null
+            else ClusterGrid(
+                users = members,
+                selfId = session?.userId,
+                avatars = avatars,
+                onSelect = { selectedId = it.id },
+                onClose = { clusterIds = null },
+            )
+        }
 
         AnimatedVisibility(
             visible = phase == Phase.Connecting,

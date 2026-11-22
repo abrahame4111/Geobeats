@@ -93,7 +93,14 @@ fun GeoBeatsGlobe(
     onSnapUser: (String?) -> Unit = {},
     /** A tapped person to snap to; null when nobody is selected. */
     snapTo: FocusRequest? = null,
+    /** The signed-in user: leads the group they're in. */
+    selfId: String? = null,
+    /** A spot with several people was tapped. */
+    onClusterTap: (List<OnlineUser>) -> Unit = {},
 ) {
+    val currentSelfId by rememberUpdatedState(selfId)
+    val currentOnCluster by rememberUpdatedState(onClusterTap)
+    val groups = remember { arrayOf<List<UserGroup>>(emptyList()) }
     val context = LocalContext.current
     val currentOnZoom by rememberUpdatedState(onZoom)
     val currentOnSnapUser by rememberUpdatedState(onSnapUser)
@@ -289,17 +296,22 @@ fun GeoBeatsGlobe(
     LaunchedEffect(annotations) {
         annotations.addClickListener(OnPointAnnotationClickListener { ann ->
             val id = ann.getData()?.asString
-            currentUsers.firstOrNull { it.id == id }?.let(currentOnTap)
+            val group = groups[0].firstOrNull { it.lead.id == id }
+            if (group != null && group.members.size > 1) currentOnCluster(group.members)
+            else currentUsers.firstOrNull { it.id == id }?.let(currentOnTap)
             true
         })
     }
-    LaunchedEffect(users, showAvatars) {
+    LaunchedEffect(users, showAvatars, selfId) {
         if (!showAvatars) {
             annotations.deleteAll(); live.list = emptyList(); live.fraction = -1.0
             return@LaunchedEffect
         }
+        // One avatar per spot: people within 150 m share one, with a "+N" badge.
+        val spots = groupUsers(users, selfId).take(MAX_AVATARS)
+        groups[0] = spots
         val bubbles = coroutineScope {
-            users.take(MAX_AVATARS).map { u -> async { u to avatars.bubbleFor(u) } }.awaitAll()
+            spots.map { g -> async { g.lead to avatars.bubbleFor(g.lead, g.members.size - 1) } }.awaitAll()
         }
         val fraction = ZoomDesign.iconFraction(mapView.mapboxMap.cameraState.zoom)
         // Built before the old markers are removed, so nothing blinks while the images load.

@@ -59,6 +59,8 @@ object UsersApi {
                 playing = o.optBoolean("is_playing", false),
             )
         }
-        return out
+        // The same person can be registered under two ids (e.g. a stale entry from another device): with the same
+        // name and the same profile photo they are one person, so show them once.
+        return out.distinctBy { if (it.image.isBlank()) it.id else "${it.name}|${it.image}" }
     }
 }
