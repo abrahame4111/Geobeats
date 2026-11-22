@@ -1556,10 +1556,22 @@ async def authed_user_id(authorization: Optional[str]) -> str:
 async def get_active_users(authorization: Optional[str] = Header(None)):
     await authed_user_id(authorization)  # locations are only visible to signed-in users
     users = []
+    # The same person logged in on two devices can leave two entries (different ids, same name and photo).
+    # Keep only the most recently updated one so every client shows them once.
+    newest = {}
     cursor = manager.live_users.find({"location.lat": {"$ne": None}, "location.lng": {"$ne": None}})
-    async for doc in cursor:
+    docs = [d async for d in cursor]
+    for doc in docs:
+        loc = doc.get("location") or {}
+        if loc.get("profile_image"):
+            key = (loc.get("user_name") or "", loc.get("profile_image"))
+            if key not in newest or (loc.get("last_updated") or "") > (newest[key].get("location", {}).get("last_updated") or ""):
+                newest[key] = doc
+    for doc in docs:
         loc = doc.get("location") or {}
         if loc.get("lat") is None or loc.get("lng") is None:
+            continue
+        if loc.get("profile_image") and newest.get((loc.get("user_name") or "", loc.get("profile_image"))) is not doc:
             continue
         current_song = loc.get("current_song")
         users.append({
