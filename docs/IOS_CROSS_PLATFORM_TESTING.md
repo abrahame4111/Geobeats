@@ -1,0 +1,42 @@
+# iOS cross-platform MVP
+
+This branch restores the prior Expo client as the iOS starting point. It is a
+separate client from the Android branch, but both clients must use the same
+production backend and WebSocket protocol.
+
+## Current baseline
+
+- Spotify OAuth opens through `/api/auth/login` and returns to
+  `geobeats://auth-success`.
+- The API, active-user poll, REST location fallback, and WebSocket all target
+  `EXPO_PUBLIC_BACKEND_URL` (production defaults to the Render backend).
+- Presence requests and sockets send the Spotify bearer token expected by the
+  backend.
+- Map, friends, session join/leave, and host-sync state are restored from the
+  prior mobile client.
+
+## Remaining native playback work
+
+The Android app uses Spotify App Remote through a Kotlin module. An iOS
+equivalent still needs to be added using Spotify's iOS SDK and a small Swift
+native module. Until then, a test iPhone must have Spotify open and visible to
+Spotify Connect for Web API playback commands to start it reliably.
+
+## Test order
+
+1. Create an iOS development/TestFlight build with the production backend URL.
+2. Sign in on one Android device and one iPhone with two Spotify Premium test
+   accounts.
+3. Confirm both devices appear on the map and update location/track state.
+4. From each device, join the other user's session and confirm session state
+   changes on both devices.
+5. With Spotify open on the iPhone, confirm host play/pause/track changes
+   reach the listener. Record failures separately as discovery, session, or
+   native playback failures.
+
+Run the lightweight source guardrails before a native build:
+
+```bash
+cd frontend
+npm run test:ios-contract
+```
