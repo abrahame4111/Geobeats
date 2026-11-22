@@ -38,6 +38,7 @@ import {
   getFriends,
   loadAuth,
   playerAction,
+  remotePause,
   remotePlay,
   setRepeat,
 } from "../api";
@@ -56,6 +57,7 @@ export default function MapScreen() {
   const [myLocation, setMyLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [usersMap, setUsersMap] = useState<UsersMap>({});
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const selfHadTrackRef = useRef(false);
   const [listenLoading, setListenLoading] = useState(false);
   const [syncStatus, setSyncStatus] = useState<"idle" | "syncing" | "synced" | "hosting">("idle");
   const [hostId, setHostId] = useState<string | null>(null);
@@ -1054,9 +1056,12 @@ export default function MapScreen() {
   useEffect(() => {
     if (!auth) return;
     const selfHasTrack = !!myTrack;
+    const hadTrack = selfHadTrackRef.current;
+    selfHadTrackRef.current = selfHasTrack;
     if (!selfHasTrack) {
-      // 1) Close the self-card if it's open
-      if (selectedUserId === auth.user_id) {
+      // 1) Close the self-card only when the music has just stopped; opening it with nothing playing
+      //    (e.g. from the group grid) must show the "Not playing" card, not close straight away.
+      if (hadTrack && selectedUserId === auth.user_id) {
         setSelectedUserId(null);
       }
       // 2) Stop hosting any session — others can no longer sync to silence
@@ -1103,7 +1108,17 @@ export default function MapScreen() {
       // Best-effort — silently ignore if the user has no active device or
       // their token is briefly stale; the next pull() will reconcile.
       try { await setRepeat(auth, "off"); } catch {}
-      try { await playerAction("pause", auth, {}); } catch {}
+      // Leaving a session stops ALL playback on this phone: the Spotify app itself (App Remote) and the Web API,
+      // aimed at this device, then once more shortly after in case an in-flight sync restarted the song.
+      const stopAll = async () => {
+        const deviceId = (await getThisDeviceId(auth).catch(() => null)) || undefined;
+        await Promise.all([
+          remotePause().catch(() => {}),
+          playerAction("pause", auth, deviceId ? { device_id: deviceId } : {}).catch(() => {}),
+        ]);
+      };
+      await stopAll();
+      setTimeout(() => { if (!syncIntervalRef.current && !pendingSyncRef.current) stopAll(); }, 1500);
       // Optimistic local state so the UI updates immediately without
       // waiting for the next 5s poll cycle.
       setMyIsPlaying(false);

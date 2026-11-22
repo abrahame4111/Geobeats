@@ -124,6 +124,7 @@ export default function ListenAlongCard({ user, onClose, onListenAlong, onReact,
   const showReactions = isPlaying && !isSelf && !!onReact;
   const statusLabel = offline
     ? `Last seen ${user.last_seen_label || "offline"}`
+    : !t ? "Not playing"
     : isPlaying ? (isActiveSession ? "Listening along" : isRadar ? "Radar" : "Now playing") : "Paused";
 
   const cardW = Math.min(screenW - 24, 360);
@@ -222,6 +223,9 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: "center",
     justifyContent: "center",
+    // Above the group grid (zIndex/elevation 40), otherwise the card opens hidden behind it.
+    zIndex: 60,
+    elevation: 60,
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
