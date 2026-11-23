@@ -9,13 +9,13 @@
 /* Begin PBXBuildFile section */
 		0C80B921A6F3F58F76C31292 /* libPods-GeoBeats.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-GeoBeats.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
-		26E1C1F9F7D6632880F20756 /* SpotifyiOS.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 88EA3F7E12826515387DB279 /* SpotifyiOS.xcframework */; };
+		26E1C1F9F7D6632880F20756 /* ../vendor/SpotifyiOS.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 88EA3F7E12826515387DB279 /* ../vendor/SpotifyiOS.xcframework */; };
 		56EA5467BF6A640DD208A2EF /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
-		9553B1DA6B720F944B206EB6 /* SpotifyiOS.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 88EA3F7E12826515387DB279 /* SpotifyiOS.xcframework */; };
-		FB01C8E3BFDC562E0FBC74D5 /* GeoBeatsSpotify.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A35A7DA45AB87530EC28673 /* GeoBeatsSpotify.swift */; };
-		FB01C8E3BFDC562E0FBC74D6 /* GeoBeatsSpotifyBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 9A35A7DA45AB87530EC28674 /* GeoBeatsSpotifyBridge.m */; };
+		9553B1DA6B720F944B206EB6 /* ../vendor/SpotifyiOS.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 88EA3F7E12826515387DB279 /* ../vendor/SpotifyiOS.xcframework */; };
+		FB01C8E3BFDC562E0FBC74D5 /* GeoBeats/GeoBeatsSpotify.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A35A7DA45AB87530EC28673 /* GeoBeats/GeoBeatsSpotify.swift */; };
+		FB01C8E3BFDC562E0FBC74D6 /* GeoBeats/GeoBeatsSpotifyBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 9A35A7DA45AB87530EC28674 /* GeoBeats/GeoBeatsSpotifyBridge.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -25,7 +25,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
-				26E1C1F9F7D6632880F20756 /* SpotifyiOS.xcframework in Embed Frameworks */,
+				26E1C1F9F7D6632880F20756 /* ../vendor/SpotifyiOS.xcframework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -42,9 +42,9 @@
 		5DCACB8F33CDC322A6C60F78 /* libPods-GeoBeats.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-GeoBeats.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = GeoBeats/AppDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = GeoBeats/LaunchScreen.storyboard; sourceTree = "<group>"; };
-		88EA3F7E12826515387DB279 /* SpotifyiOS.xcframework */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper.xcframework; path = ../vendor/SpotifyiOS.xcframework; sourceTree = "<group>"; };
-		9A35A7DA45AB87530EC28673 /* GeoBeatsSpotify.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GeoBeats/GeoBeatsSpotify.swift; sourceTree = "<group>"; };
-		9A35A7DA45AB87530EC28674 /* GeoBeatsSpotifyBridge.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = GeoBeats/GeoBeatsSpotifyBridge.m; sourceTree = "<group>"; };
+		88EA3F7E12826515387DB279 /* ../vendor/SpotifyiOS.xcframework */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper.xcframework; path = ../vendor/SpotifyiOS.xcframework; sourceTree = "<group>"; };
+		9A35A7DA45AB87530EC28673 /* GeoBeats/GeoBeatsSpotify.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GeoBeats/GeoBeatsSpotify.swift; sourceTree = "<group>"; };
+		9A35A7DA45AB87530EC28674 /* GeoBeats/GeoBeatsSpotifyBridge.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = GeoBeats/GeoBeatsSpotifyBridge.m; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -54,7 +54,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				0C80B921A6F3F58F76C31292 /* libPods-GeoBeats.a in Frameworks */,
-				9553B1DA6B720F944B206EB6 /* SpotifyiOS.xcframework in Frameworks */,
+				9553B1DA6B720F944B206EB6 /* ../vendor/SpotifyiOS.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -69,8 +69,8 @@
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
-				9A35A7DA45AB87530EC28673 /* GeoBeatsSpotify.swift */,
-				9A35A7DA45AB87530EC28674 /* GeoBeatsSpotifyBridge.m */,
+				9A35A7DA45AB87530EC28673 /* GeoBeats/GeoBeatsSpotify.swift */,
+				9A35A7DA45AB87530EC28674 /* GeoBeats/GeoBeatsSpotifyBridge.m */,
 			);
 			name = GeoBeats;
 			sourceTree = "<group>";
@@ -80,7 +80,7 @@
 			children = (
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
 				5DCACB8F33CDC322A6C60F78 /* libPods-GeoBeats.a */,
-				88EA3F7E12826515387DB279 /* SpotifyiOS.xcframework */,
+				88EA3F7E12826515387DB279 /* ../vendor/SpotifyiOS.xcframework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -217,9 +217,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-GeoBeats/Pods-GeoBeats-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-GeoBeats/Pods-GeoBeats-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -256,9 +260,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-GeoBeats/Pods-GeoBeats-resources-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Copy Pods Resources";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-GeoBeats/Pods-GeoBeats-resources-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -273,8 +281,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
-				FB01C8E3BFDC562E0FBC74D5 /* GeoBeatsSpotify.swift in Sources */,
-				FB01C8E3BFDC562E0FBC74D6 /* GeoBeatsSpotifyBridge.m in Sources */,
+				FB01C8E3BFDC562E0FBC74D5 /* GeoBeats/GeoBeatsSpotify.swift in Sources */,
+				FB01C8E3BFDC562E0FBC74D6 /* GeoBeats/GeoBeatsSpotifyBridge.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -288,6 +296,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = 115;
+				DEVELOPMENT_TEAM = LFE85M5TCV;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = GeoBeats/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
@@ -316,6 +325,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = 115;
+				DEVELOPMENT_TEAM = LFE85M5TCV;
 				INFOPLIST_FILE = GeoBeats/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (
