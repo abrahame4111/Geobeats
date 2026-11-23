@@ -19,3 +19,6 @@ RCT_EXTERN_METHOD(authorize:(NSString *)clientID
 RCT_EXTERN_METHOD(disconnect)
 
 @end
+
+@interface RCT_EXTERN_MODULE(GeoBeatsBootAssets, NSObject)
+@end

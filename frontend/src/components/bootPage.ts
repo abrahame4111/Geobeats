@@ -1,4 +1,8 @@
+import { NativeModules, Platform } from "react-native";
+
 export type PageParams = Record<string, string | number | boolean | undefined>;
+
+const iosBootPageBaseUrl: string | undefined = NativeModules.GeoBeatsBootAssets?.bootPageBaseUrl;
 
 /**
  * URL of one of the effect pages bundled in the app (android/app/src/main/assets/boot), so they run offline.
@@ -12,7 +16,11 @@ export function bootPageUrl(
     .filter(([, v]) => v !== undefined)
     .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(typeof v === "boolean" ? (v ? "1" : "0") : String(v))}`)
     .join("&");
-  return `file:///android_asset/boot/${page}${qs ? `?${qs}` : ""}`;
+  // Android exposes these files at file:///android_asset. On iOS they are copied
+  // into the installed app bundle and resolved by a tiny native module; hardcoding
+  // Android's path makes WKWebView reject the resource as outside its sandbox.
+  const baseUrl = Platform.OS === "ios" ? iosBootPageBaseUrl : "file:///android_asset/boot";
+  return `${baseUrl || "about:blank"}/${page}${qs ? `?${qs}` : ""}`;
 }
 
 /** WebView props that let the bundled pages load their ES-module scripts from file://. */
