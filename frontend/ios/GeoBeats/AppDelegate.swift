@@ -39,7 +39,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     open url: URL,
     options: [UIApplication.OpenURLOptionsKey: Any] = [:]
   ) -> Bool {
-    RCTLinkingManager.application(app, open: url, options: options)
+    let handledBySpotify = GeoBeatsSpotify.handleOpenURL(url)
+    let handledByReact = RCTLinkingManager.application(app, open: url, options: options)
+    return handledBySpotify || handledByReact
   }
 }
 
