@@ -10,7 +10,6 @@ import Magnet from './components/Magnet'
 import StarBorder from './components/StarBorder'
 import TiltedCard from './components/TiltedCard'
 import ScrollVelocity from './components/ScrollVelocity'
-import BorderGlow from './components/BorderGlow'
 import LogoLoop from './components/LogoLoop'
 import ClickSpark from './components/ClickSpark'
 import './App.css'
@@ -67,15 +66,6 @@ function Phone({ src, alt, size = 300, floating = true }: { src: string; alt: st
   )
 }
 
-const features = [
-  { icon: '🌍', title: 'A live map of music', text: 'Friends appear as their profile picture on a 3D globe, with the song they are playing right now.' },
-  { icon: '🎧', title: 'Listen along', text: 'Tap a friend and hit JOIN. Your Spotify plays the same song at the same moment. Leave and your music stops.' },
-  { icon: '🫧', title: 'Round group grid', text: 'People at one spot share one pin. Tap it for a zoomable honeycomb of everyone, then tap a face for their song.' },
-  { icon: '⌚', title: 'On your wrist', text: 'A native Wear OS app puts the same map on your Pixel Watch, with the song card a tap away.' },
-  { icon: '📡', title: 'Song Radar', text: 'Hear something you love out in the world? Record a few seconds and share what is playing around you.' },
-  { icon: '🕶️', title: 'Private when you want', text: 'Go private and disappear from the map until you choose to come back.' },
-]
-
 const chapters = [
   {
     eyebrow: 'LIVE MAP',
@@ -121,8 +111,6 @@ export default function App() {
             </a>
             <nav>
               <a href="#showcase">The app</a>
-              <a href="#features">Features</a>
-              <a href="#watch">Watch</a>
               <a href="#get">Get access</a>
             </nav>
             <a className="nav-cta" href={BETA}>Join beta</a>
@@ -195,56 +183,6 @@ export default function App() {
               </Reveal>
             </div>
           ))}
-        </section>
-
-        <section id="watch" className="section watch">
-          <Reveal>
-            <div className="watch-card">
-              <div className="chapter-copy">
-                <span className="kicker">WEAR OS</span>
-                <h3>The whole map, on your wrist</h3>
-                <p>
-                  A native Pixel Watch app with the same neon globe, round group grid and song cards. Glance down, see who is playing what, and
-                  tap in.
-                </p>
-              </div>
-              <div className="watch-shot">
-                <div className="halo" aria-hidden="true" />
-                <div className="watch-frame" role="img" aria-label="GeoBeats on a Pixel Watch">
-                  <span className="wf-ring" />
-                  <span className="wf-dot a" />
-                  <span className="wf-dot b" />
-                  <span className="wf-dot c" />
-                  <span className="wf-label">GeoBeats</span>
-                </div>
-              </div>
-            </div>
-          </Reveal>
-        </section>
-
-        <section id="features" className="section">
-          <Reveal>
-            <h2 className="h2">Everything on one map</h2>
-          </Reveal>
-          <div className="bento">
-            {features.map((f, i) => (
-              <Reveal key={f.title} delay={i * 70}>
-                <BorderGlow
-                  className="card"
-                  backgroundColor="#0d0818"
-                  glowColor="280 90 65"
-                  colors={['#ff00aa', '#b026ff', '#00e5ff']}
-                  borderRadius={22}
-                >
-                  <div className="card-body">
-                    <div className="card-icon" aria-hidden="true">{f.icon}</div>
-                    <h3>{f.title}</h3>
-                    <p>{f.text}</p>
-                  </div>
-                </BorderGlow>
-              </Reveal>
-            ))}
-          </div>
         </section>
 
         <section className="section tight">
