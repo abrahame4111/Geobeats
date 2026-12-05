@@ -4,7 +4,7 @@ import GradientText from './components/GradientText'
 import ShinyText from './components/ShinyText'
 import BlurText from './components/BlurText'
 import GlassSurface from './components/GlassSurface'
-import LightRays from './components/LightRays'
+import GlobeStage from './components/GlobeStage'
 import Particles from './components/Particles'
 import Magnet from './components/Magnet'
 import StarBorder from './components/StarBorder'
@@ -131,11 +131,8 @@ export default function App() {
       </header>
 
       <main id="top">
-        <section className="hero">
-          <div className="rays" aria-hidden="true">
-            <LightRays raysOrigin="top-center" raysColor="#b026ff" raysSpeed={0.7} lightSpread={1.1} rayLength={1.6} intensity={0.9} followMouse mouseInfluence={0.08} />
-          </div>
-          <div className="hero-inner">
+        <GlobeStage
+          hero={
             <div className="hero-copy">
               <ShinyText text="MUSIC, ON A MAP" color="#c9a3ff" shineColor="#ffffff" speed={3} className="eyebrow" />
               <h1 aria-label="Hear the world, live.">
@@ -157,13 +154,8 @@ export default function App() {
               </div>
               <p className="fine">Android and Wear OS. Needs a Spotify account; listen along needs Premium.</p>
             </div>
-            <div className="hero-phones">
-              <div className="ph ph-l"><Phone src="/shots/cluster.png" alt="Cluster grid" size={210} /></div>
-              <div className="ph ph-c"><Phone src="/shots/map.png" alt="Live map" size={290} /></div>
-              <div className="ph ph-r"><Phone src="/shots/song.png" alt="Song card" size={210} /></div>
-            </div>
-          </div>
-        </section>
+          }
+        />
 
         <div className="band" aria-hidden="true">
           <ScrollVelocity

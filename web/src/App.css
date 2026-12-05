@@ -90,6 +90,11 @@ main, .footer { position: relative; z-index: 1; }
 }
 .hero h1 .h1-line { display: flex; flex-wrap: wrap; margin: 0; padding: 0; justify-content: flex-start; }
 .hero h1 p { margin: 0; }
+.gs-hero h1 { margin: 14px 0 20px; font-size: clamp(48px, 9vw, 120px); line-height: 1.02; font-weight: 900; letter-spacing: -0.02em; }
+.gs-hero h1 .h1-line { display: flex; flex-wrap: wrap; justify-content: center; margin: 0; }
+.gs-hero h1 p { margin: 0; }
+.gs-hero h1 > span:last-child { display: block; }
+.gs-hero .hero-copy { display: flex; flex-direction: column; align-items: center; }
 .hero h1 .gradient-text, .hero h1 > span:last-child { display: block; }
 .lead {
   max-width: 560px;
