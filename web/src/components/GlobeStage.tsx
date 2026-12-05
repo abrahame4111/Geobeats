@@ -14,15 +14,14 @@ const PALETTE = {
 // strip stray whitespace / BOM that can sneak into a CI secret
 const TOKEN = ((import.meta.env.VITE_MAPBOX_TOKEN as string | undefined) ?? '').replace(/[^\x21-\x7e]/g, '') || undefined
 
-type Pin = { name: string; lng: number; lat: number; hue: number; song: string; artist: string }
+// demo listeners: AI-generated portraits, not real users
+type Pin = { img: string; lng: number; lat: number; hue: number; song: string; artist: string }
 const PINS: Pin[] = [
-  { name: 'A', lng: -0.12, lat: 51.5, hue: 290, song: 'Midnight City', artist: 'M83' },
-  { name: 'M', lng: 13.4, lat: 52.52, hue: 330, song: 'Sunset Lover', artist: 'Petit Biscuit' },
-  { name: 'L', lng: 2.35, lat: 48.85, hue: 200, song: 'Genesis', artist: 'Grimes' },
-  { name: 'S', lng: 18.07, lat: 59.33, hue: 270, song: 'Dancing On My Own', artist: 'Robyn' },
-  { name: 'J', lng: -3.7, lat: 40.42, hue: 310, song: 'Blinding Lights', artist: 'The Weeknd' },
-  { name: 'K', lng: 12.5, lat: 41.9, hue: 180, song: 'Redbone', artist: 'Childish Gambino' },
-  { name: 'N', lng: 4.9, lat: 52.37, hue: 340, song: 'Electric Feel', artist: 'MGMT' },
+  { img: '/avatars/u0.jpg', lng: -0.12, lat: 51.5, hue: 290, song: 'Midnight City', artist: 'M83' },
+  { img: '/avatars/u3.jpg', lng: 13.4, lat: 52.52, hue: 330, song: 'Sunset Lover', artist: 'Petit Biscuit' },
+  { img: '/avatars/u2.jpg', lng: 2.35, lat: 48.85, hue: 200, song: 'Genesis', artist: 'Grimes' },
+  { img: '/avatars/u1.jpg', lng: 18.07, lat: 59.33, hue: 270, song: 'Dancing On My Own', artist: 'Robyn' },
+  { img: '/avatars/u4.jpg', lng: 12.5, lat: 41.9, hue: 180, song: 'Redbone', artist: 'Childish Gambino' },
 ]
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
@@ -131,7 +130,7 @@ export default function GlobeStage({ hero }: { hero: ReactNode }) {
         const el = document.createElement('div')
         el.className = 'gs-pin'
         el.style.setProperty('--h', String(p.hue))
-        el.innerHTML = `<span class="gs-av">${p.name}</span><span class="gs-tip"><b>${p.song}</b>${p.artist}</span>`
+        el.innerHTML = `<img class="gs-av" src="${p.img}" alt="" width="44" height="44"><span class="gs-tip"><b>${p.song}</b>${p.artist}</span>`
         markers.push(new mapboxgl.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(m))
       }
 
@@ -205,7 +204,7 @@ export default function GlobeStage({ hero }: { hero: ReactNode }) {
             <ul>
               {PINS.slice(0, 4).map((p) => (
                 <li key={p.song}>
-                  <span className="gs-av sm" style={{ ['--h' as string]: p.hue }}>{p.name}</span>
+                  <img className="gs-av sm" src={p.img} alt="" width="38" height="38" style={{ ['--h' as string]: p.hue }} />
                   <div>
                     <b>{p.song}</b>
                     <small>{p.artist}</small>
