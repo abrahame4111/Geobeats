@@ -116,7 +116,7 @@ export default function App() {
         <GlassSurface width="min(940px, 94vw)" height={60} borderRadius={999} blur={14} backgroundOpacity={0.12} className="nav-glass">
           <div className="nav">
             <a className="brand" href="#top">
-              <span className="logo-dot" />
+              <img className="logo-img" src="/logo.png" alt="" width="34" height="34" />
               GeoBeats
             </a>
             <nav>

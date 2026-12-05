@@ -11,7 +11,8 @@ const PALETTE = {
   water: '#02060f',
 }
 
-const TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined
+// strip stray whitespace / BOM that can sneak into a CI secret
+const TOKEN = ((import.meta.env.VITE_MAPBOX_TOKEN as string | undefined) ?? '').replace(/[^\x21-\x7e]/g, '') || undefined
 
 type Pin = { name: string; lng: number; lat: number; hue: number; song: string; artist: string }
 const PINS: Pin[] = [
