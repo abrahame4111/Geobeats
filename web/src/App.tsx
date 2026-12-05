@@ -59,6 +59,7 @@ function Phone({ src, alt, size = 300, floating = true }: { src: string; alt: st
         scaleOnHover={1.04}
         glare={0.35}
         shadow={0.6}
+        parallax={0}
         floating={floating}
         showTooltip={false}
       />

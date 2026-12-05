@@ -142,13 +142,17 @@ main, .footer { position: relative; z-index: 1; }
   position: relative;
   border-radius: 46px;
   padding: 0;
-  box-shadow:
-    0 0 0 7px #0b0b12,
-    0 0 0 8px rgba(255, 255, 255, 0.14),
-    0 30px 80px rgba(176, 38, 255, 0.35),
-    0 10px 30px rgba(0, 0, 0, 0.6);
-  background: #000;
+  background: transparent;
 }
+/* the bezel lives on the tilting face so the screenshot never slides inside it */
+.phone .tilted-card__img { transform: none; }
+.phone .tilted-card__rim {
+  box-shadow:
+    inset 0 0 0 8px #0b0b12,
+    inset 0 0 0 9px rgba(255, 255, 255, 0.16);
+  z-index: 8;
+}
+.phone .tilted-card__front { box-shadow: 0 30px 80px rgba(176, 38, 255, 0.35); }
 
 /* ---------- band ---------- */
 .band {
