@@ -45,7 +45,7 @@ function Reveal({ children, delay = 0 }: { children: ReactNode; delay?: number }
 }
 
 function Phone({ src, alt, size = 300, floating = true }: { src: string; alt: string; size?: number; floating?: boolean }) {
-  const h = Math.round(size * 2.17)
+  const h = Math.round(size * 2.123)
   return (
     <div className="phone" style={{ width: size, height: h }}>
       <TiltedCard
@@ -92,11 +92,11 @@ const chapters = [
     alt: 'GeoBeats song card with listen along button',
   },
   {
-    eyebrow: 'GROUPS',
-    title: 'A crowd becomes a constellation',
-    text: 'When a lot of people are in one place, the pin turns into a round, zoomable honeycomb. Pinch to spread everyone out, tap a face to see their song.',
-    shot: '/shots/group.png',
-    alt: 'GeoBeats group grid of users at one place',
+    eyebrow: 'SEARCH',
+    title: 'Find any song, play it now',
+    text: 'Search all of Spotify from the map. Tap a result to play it right away, or hit + to add it to your queue. You can search for people too.',
+    shot: '/shots/search.png',
+    alt: 'GeoBeats search for songs and people',
   },
 ]
 
@@ -210,8 +210,12 @@ export default function App() {
               </div>
               <div className="watch-shot">
                 <div className="halo" aria-hidden="true" />
-                <div className="watch-frame">
-                  <img src="/shots/watch.png" alt="GeoBeats on a Pixel Watch" loading="lazy" />
+                <div className="watch-frame" role="img" aria-label="GeoBeats on a Pixel Watch">
+                  <span className="wf-ring" />
+                  <span className="wf-dot a" />
+                  <span className="wf-dot b" />
+                  <span className="wf-dot c" />
+                  <span className="wf-label">GeoBeats</span>
                 </div>
               </div>
             </div>

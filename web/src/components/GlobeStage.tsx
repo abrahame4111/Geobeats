@@ -5,8 +5,8 @@ import './GlobeStage.css'
 // recoloured to the neon-purple palette, land and water only, with the space fog.
 const PALETTE = {
   bg: '#05010f',
-  land: '#3a1566', // the app uses #1a0a2e; lifted so the land reads as purple on the web
-  landAccent: '#4a1d80',
+  land: '#1a0a2e',
+  landAccent: '#231038',
   park: '#0c1f12',
   water: '#02060f',
 }
