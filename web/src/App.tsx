@@ -89,6 +89,20 @@ const chapters = [
     shot: '/shots/search.png',
     alt: 'GeoBeats search for songs and people',
   },
+  {
+    eyebrow: 'RADIO',
+    title: 'Start your own station',
+    text: 'Name it, pick a genre and a colour, and open your studio. Set a stream title, line up a queue of songs, and go live. The queue rolls on by itself while your listeners chat.',
+    shot: '/shots/radio-studio.png',
+    alt: 'GeoBeats live studio with a stream preview, now playing and song queue',
+  },
+  {
+    eyebrow: 'LIVE CHAT',
+    title: 'Talk to your listeners',
+    text: 'Listeners tune in from the radio screen and hear your song on their own Spotify, started at the same moment. Chat with them live while you play, skip ahead, or take a talk break.',
+    shot: '/shots/radio-chat.png',
+    alt: 'GeoBeats studio live chat with a message from the host',
+  },
 ]
 
 const logos = ['Spotify', 'Mapbox', 'Android', 'Wear OS', 'Pixel Watch', 'React Native', 'FastAPI', 'MongoDB'].map((t) => ({
@@ -112,6 +126,7 @@ export default function App() {
             </a>
             <nav>
               <a href="#showcase">The app</a>
+              <a href="#radio">Radio</a>
               <a href="#get">Get access</a>
             </nav>
             <a className="nav-cta" href={BETA}>Join beta</a>
@@ -131,7 +146,7 @@ export default function App() {
                 </GradientText>
               </h1>
               <p className="lead">
-                See where your friends are and what they are playing on Spotify. Tap a pin, hear what they hear. On your phone and on your wrist.
+                See where your friends are and what they are playing on Spotify. Tap a pin, hear what they hear, or start your own live radio station. On your phone and on your wrist.
               </p>
               <div className="cta">
                 <Magnet padding={60} magnetStrength={3}>
@@ -148,7 +163,7 @@ export default function App() {
 
         <div className="band" aria-hidden="true">
           <ScrollVelocity
-            texts={['LIVE MAP · LISTEN ALONG · SONG RADAR · WEAR OS ·', 'GROUP GRID · PRIVATE MODE · SPOTIFY ·']}
+            texts={['LIVE MAP · LISTEN ALONG · RADIO · SONG RADAR · WEAR OS ·', 'LIVE STUDIO · GROUP GRID · PRIVATE MODE · SPOTIFY ·']}
             velocity={40}
             fontSize="clamp(34px, 6vw, 64px)"
             fontWeight={800}
@@ -168,7 +183,7 @@ export default function App() {
             <p className="sub">Music is better when you can see who it belongs to.</p>
           </Reveal>
           {chapters.map((c, i) => (
-            <div key={c.title} className={`chapter${i % 2 ? ' flip' : ''}`}>
+            <div key={c.title} id={c.eyebrow === 'RADIO' ? 'radio' : undefined} className={`chapter${i % 2 ? ' flip' : ''}`}>
               <Reveal>
                 <div className="chapter-copy">
                   <span className="kicker">{c.eyebrow}</span>
