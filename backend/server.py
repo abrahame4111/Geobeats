@@ -20,6 +20,7 @@ import httpx
 from database import client, db
 import friends as friends_module
 import recognize as recognize_module
+import radio as radio_module
 import spotify_player
 
 ROOT_DIR = Path(__file__).parent
@@ -3632,6 +3633,7 @@ async def support_page():
 api_router.include_router(spotify_player.router)
 api_router.include_router(friends_module.router)
 api_router.include_router(recognize_module.router)
+api_router.include_router(radio_module.router)
 friends_module.configure(manager)
 app.include_router(api_router)
 
