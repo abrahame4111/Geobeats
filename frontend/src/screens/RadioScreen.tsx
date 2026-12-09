@@ -111,7 +111,7 @@ export default function RadioScreen() {
               )}
 
               <Text style={styles.section}>LIVE NOW</Text>
-              {live.length === 0 ? <Text style={styles.empty}>Nobody is live right now. Be the first.</Text> : live.map((s) => renderStation(s, false))}
+              {live.length === 0 ? <Text style={styles.empty}>No other stations are live right now.</Text> : live.map((s) => renderStation(s, false))}
 
               {offline.length > 0 ? (
                 <>

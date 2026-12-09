@@ -216,7 +216,9 @@ export default function StudioScreen() {
   useEffect(() => {
     const q = query.trim();
     if (!auth || q.length < 2) {
+      searchReq.current++; // drop any in-flight search so its result can't reappear
       setResults([]);
+      setSearching(false);
       return;
     }
     const req = ++searchReq.current;
