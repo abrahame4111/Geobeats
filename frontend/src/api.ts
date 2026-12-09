@@ -283,4 +283,104 @@ export async function removeFriend(auth: StoredAuth, otherId: string) {
   });
 }
 
+// ---- Radio ----
+export const RADIO_GENRES = ["Pop", "Hip-Hop", "Rock", "Electronic", "R&B", "Latin", "Jazz", "Chill", "Indie", "Talk", "Other"];
+export const RADIO_COLORS = ["#B026FF", "#FF2D87", "#FF8A00", "#22D3EE", "#34D399", "#6366F1"];
+
+export type RadioTrack = {
+  track_uri: string;
+  name: string;
+  artist?: string | null;
+  album_cover?: string | null;
+  duration_ms?: number | null;
+  started_at?: number;
+};
+
+export type RadioStation = {
+  station_id: string;
+  owner_id: string;
+  owner_name: string;
+  owner_image: string;
+  name: string;
+  description: string;
+  genre: string;
+  color: string;
+  live: boolean;
+  live_title: string;
+  live_started_at: number | null;
+  now_playing: RadioTrack | null;
+  queue: RadioTrack[];
+  listeners: number;
+  server_time?: number;
+};
+
+export type RadioChatMessage = {
+  msg_id: string;
+  user_id: string;
+  display_name: string;
+  is_host: boolean;
+  text: string;
+  at: number;
+};
+
+async function radioCall<T>(auth: StoredAuth, path: string, method = "GET", body?: unknown): Promise<T> {
+  return api<T>(`/api/radio${path}`, {
+    method,
+    headers: await authed(auth),
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+export const radio = {
+  list: (auth: StoredAuth) => radioCall<{ stations: RadioStation[] }>(auth, "/stations"),
+  mine: (auth: StoredAuth) => radioCall<{ stations: RadioStation[] }>(auth, "/stations/mine"),
+  get: (auth: StoredAuth, id: string) => radioCall<RadioStation>(auth, `/stations/${id}`),
+  create: (
+    auth: StoredAuth,
+    s: { name: string; description: string; genre: string; color: string }
+  ) =>
+    radioCall<RadioStation>(auth, "/stations", "POST", {
+      ...s,
+      display_name: auth.display_name,
+      profile_image: auth.profile_image,
+    }),
+  remove: (auth: StoredAuth, id: string) => radioCall<{ ok: boolean }>(auth, `/stations/${id}`, "DELETE"),
+  goLive: (auth: StoredAuth, id: string, title: string) => radioCall<RadioStation>(auth, `/stations/${id}/go-live`, "POST", { title }),
+  end: (auth: StoredAuth, id: string) =>
+    radioCall<{ ok: boolean; duration_s: number; listeners_at_end: number }>(auth, `/stations/${id}/end`, "POST"),
+  setNowPlaying: (auth: StoredAuth, id: string, track: RadioTrack | null) =>
+    radioCall<{ now_playing: RadioTrack | null }>(auth, `/stations/${id}/now-playing`, "POST", { track }),
+  setQueue: (auth: StoredAuth, id: string, queue: RadioTrack[]) => radioCall<{ ok: boolean }>(auth, `/stations/${id}/queue`, "PUT", { queue }),
+  tune: (auth: StoredAuth, id: string) => radioCall<RadioStation>(auth, `/stations/${id}/tune`, "POST"),
+  leave: (auth: StoredAuth, id: string) => radioCall<{ ok: boolean }>(auth, `/stations/${id}/leave`, "POST"),
+  chat: (auth: StoredAuth, id: string, since: number) =>
+    radioCall<{ messages: RadioChatMessage[] }>(auth, `/stations/${id}/chat?since=${since}`),
+  say: (auth: StoredAuth, id: string, text: string) =>
+    radioCall<RadioChatMessage>(auth, `/stations/${id}/chat`, "POST", { text, display_name: auth.display_name }),
+};
+
+/** Play a track on this phone: Spotify App Remote first, Web API (this phone's device id) as fallback. */
+export async function playOnThisPhone(auth: StoredAuth, trackUri: string, positionMs = 0): Promise<void> {
+  try {
+    await remotePlay(trackUri, positionMs);
+    return;
+  } catch (e: any) {
+    console.log("[radio] remote play failed, falling back to Web API:", String(e?.message || e));
+  }
+  const deviceId = await getThisDeviceId(auth);
+  await playNow(auth, trackUri, deviceId || undefined);
+  if (positionMs > 1500) await playerAction("seek", auth, { position_ms: positionMs, device_id: deviceId || undefined });
+}
+
+/** Map a Spotify search result item to a radio track. */
+export function toRadioTrack(t: any): RadioTrack {
+  return {
+    track_uri: t.uri,
+    name: t.name,
+    artist: (t.artists || []).map((a: any) => a.name).join(", "),
+    album_cover: t.album?.images?.[1]?.url || t.album?.images?.[0]?.url || null,
+    duration_ms: t.duration_ms,
+  };
+}
+
 export { BACKEND_URL };

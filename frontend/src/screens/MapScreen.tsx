@@ -10,6 +10,7 @@ import {
   AppState,
   Linking,
 } from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import { useRouter } from "../router";
 import * as Location from "../location";
 import Ionicons from "react-native-vector-icons/Ionicons";
@@ -51,6 +52,7 @@ type UsersMap = Record<string, any>;
 
 export default function MapScreen() {
   const router = useRouter();
+  const navigation = useNavigation<any>();
   const [auth, setAuth] = useState<StoredAuth | null>(null);
   const [loading, setLoading] = useState(true);
   const [permissionError, setPermissionError] = useState<string | null>(null);
@@ -1430,6 +1432,17 @@ export default function MapScreen() {
         />
       </TouchableOpacity>
 
+      {/* Radio FAB: browse stations, create one, go live */}
+      <TouchableOpacity
+        onPress={() => navigation.navigate("Radio")}
+        style={styles.radioFab}
+        activeOpacity={0.85}
+        testID="open-radio"
+        hitSlop={8}
+      >
+        <Ionicons name="mic" size={19} color="#B026FF" />
+      </TouchableOpacity>
+
       {/* Locate-me FAB */}
       <TouchableOpacity
         onPress={() => {
@@ -1619,6 +1632,19 @@ const styles = StyleSheet.create({
   },
   locateFabDisabled: {
     borderColor: "rgba(176,38,255,0.15)",
+  },
+  radioFab: {
+    position: "absolute",
+    right: 16,
+    bottom: 258, // 54px above themeFab
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(10,10,18,0.85)",
+    borderWidth: 1,
+    borderColor: "rgba(176,38,255,0.4)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   themeFab: {
     position: "absolute",
