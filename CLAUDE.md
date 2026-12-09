@@ -8,6 +8,21 @@
   (placeholder), `main` (overview only).
 - Do not recreate the old `MusicNavigator*` / `MinimalRN` / `MusicNavSimple` projects. Do not add `expo*` packages back.
 
+## Features
+- Live map: friends and listeners as pins with their current song (Mapbox 3D globe, flat Google map fallback).
+- Listen along: start someone's song on your Spotify in sync (App Remote SDK, Web API fallback), with emoji reactions.
+- Search songs and people; friends and requests.
+- Song Radar: record a few seconds of audio to identify a song (`GeoBeatsRecorder` module).
+- Group grid: watch-style honeycomb grid of a cluster of listeners.
+- Private mode: the ghost toggle in the top bar hides your location and song.
+- **Radio stations**: create a station (`CreateStation`: name, description, genre, colour; up to 5 per user), then
+  run it from the live `Studio` (stream title, song queue with auto-advance, now playing, skip or talk break, live
+  chat, end stream). Others browse `Radio` (live now, all stations) and tune in on `Station`: the host's track starts
+  on their Spotify at the matching position and they can chat. The map's mic button is the Go live button: solid
+  red while your station streams, tap opens the studio (or station creation), long-press opens the Radio list.
+  Audio is each listener's own Spotify synced by the backend, not an audio stream (`src/api.ts` `radio.*`; backend
+  `radio.py` on the `backend` branch, endpoints under `/api/radio`).
+
 ## Configuration (never commit secrets)
 - Copy `frontend/.env.example` to `frontend/.env` (git-ignored). `babel.config.js` inlines these into the bundle
   as `process.env.<NAME>`:
