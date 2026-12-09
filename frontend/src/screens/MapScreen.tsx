@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -10,7 +10,7 @@ import {
   AppState,
   Linking,
 } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useRouter } from "../router";
 import * as Location from "../location";
 import Ionicons from "react-native-vector-icons/Ionicons";
@@ -28,6 +28,7 @@ import {
   BACKEND_URL,
   Friend,
   FriendsData,
+  RadioStation,
   StoredAuth,
   addToQueue,
   clearAuth,
@@ -39,6 +40,7 @@ import {
   getFriends,
   loadAuth,
   playerAction,
+  radio,
   remotePause,
   remotePlay,
   setRepeat,
@@ -54,6 +56,26 @@ export default function MapScreen() {
   const router = useRouter();
   const navigation = useNavigation<any>();
   const [auth, setAuth] = useState<StoredAuth | null>(null);
+  // Your radio station (if any): drives the Go live button.
+  const [myStation, setMyStation] = useState<RadioStation | null>(null);
+  const authForRadio = auth;
+  useFocusEffect(
+    useCallback(() => {
+      if (!authForRadio) return;
+      let stop = false;
+      const load = () =>
+        radio
+          .mine(authForRadio)
+          .then((r) => !stop && setMyStation(r.stations.find((s) => s.live) || r.stations[0] || null))
+          .catch(() => {});
+      load();
+      const t = setInterval(load, 15000);
+      return () => {
+        stop = true;
+        clearInterval(t);
+      };
+    }, [authForRadio])
+  );
   const [loading, setLoading] = useState(true);
   const [permissionError, setPermissionError] = useState<string | null>(null);
   const [myLocation, setMyLocation] = useState<{ lat: number; lng: number } | null>(null);
@@ -1432,15 +1454,23 @@ export default function MapScreen() {
         />
       </TouchableOpacity>
 
-      {/* Radio FAB: browse stations, create one, go live */}
+      {/* Go live: ghost button for your station. Red while streaming; tap opens the studio (or station creation). */}
       <TouchableOpacity
-        onPress={() => navigation.navigate("Radio")}
-        style={styles.radioFab}
+        onPress={() =>
+          myStation ? navigation.navigate("Studio", { stationId: myStation.station_id }) : navigation.navigate("CreateStation")
+        }
+        onLongPress={() => navigation.navigate("Radio")}
+        style={[styles.radioFab, myStation?.live && styles.radioFabLive]}
         activeOpacity={0.85}
         testID="open-radio"
         hitSlop={8}
       >
-        <Ionicons name="mic" size={19} color="#B026FF" />
+        <Ionicons
+          name={myStation?.live ? "radio" : "mic"}
+          size={19}
+          color={myStation?.live ? "#fff" : "#B026FF"}
+        />
+        {myStation?.live ? <View style={styles.radioLiveDot} /> : null}
       </TouchableOpacity>
 
       {/* Locate-me FAB */}
@@ -1645,6 +1675,19 @@ const styles = StyleSheet.create({
     borderColor: "rgba(176,38,255,0.4)",
     alignItems: "center",
     justifyContent: "center",
+  },
+  radioFabLive: {
+    backgroundColor: "#E5173F",
+    borderColor: "#FF6B88",
+  },
+  radioLiveDot: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#fff",
   },
   themeFab: {
     position: "absolute",

@@ -88,8 +88,8 @@ android {
         applicationId "live.geobeats.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 128
-        versionName "1.0.1 (build 128)"
+        versionCode 129
+        versionName "1.0.1 (build 129)"
         // Redirect the Spotify auth library (one-time "allow GeoBeats to control Spotify") returns to: geobeats://spotify-remote
         manifestPlaceholders = [redirectSchemeName: "geobeats", redirectHostName: "spotify-remote"]
         // 64-bit ARM phones only (every current phone, e.g. Pixel 6): drops the x86 and 32-bit copies of the native
