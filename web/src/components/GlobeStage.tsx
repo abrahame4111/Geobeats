@@ -143,7 +143,7 @@ export default function GlobeStage({ hero }: { hero: ReactNode }) {
           source: 'glow',
           paint: {
             'heatmap-intensity': 1.6,
-            'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 1, 14, 4, 60, 6, 110],
+            'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 1, 22, 2, 34, 4, 60, 6, 110],
             'heatmap-color': [
               'interpolate', ['linear'], ['heatmap-density'],
               0, 'rgba(0,0,0,0)',
@@ -180,8 +180,8 @@ export default function GlobeStage({ hero }: { hero: ReactNode }) {
         const total = st.offsetHeight - window.innerHeight
         const p = clamp(-rect.top / Math.max(1, total))
         // camera path: spin on the globe, then pull in to the map page
-        const phase = smooth(0.28, 0.78, p)
-        if (!reduce && p < 0.3) spin -= dt * 0.006
+        const phase = smooth(0.42, 0.82, p)
+        if (!reduce && p < 0.45) spin -= dt * 0.006
         let d = ((target.lng - spin + 540) % 360) - 180
         const lng = spin + d * phase
         const lat = 20 + (target.lat - 20) * phase
@@ -201,8 +201,14 @@ export default function GlobeStage({ hero }: { hero: ReactNode }) {
           uiRef.current.style.pointerEvents = o > 0.5 ? 'auto' : 'none'
         }
         if (hintRef.current) hintRef.current.style.opacity = String(1 - smooth(0.02, 0.1, p))
-        const pinsO = smooth(0.7, 0.9, p)
-        for (const mk of markers) mk.getElement().style.opacity = String(pinsO)
+        // listeners appear one by one while the globe spins, then grow as the camera pulls in
+        const grow = 0.5 + 0.5 * phase
+        markers.forEach((mk, i) => {
+          const start = 0.02 + ((i * 7) % markers.length) / markers.length * 0.3
+          const el = mk.getElement()
+          el.style.opacity = String(smooth(start, start + 0.05, p))
+          el.style.setProperty('--s', String(grow))
+        })
       }
       raf = requestAnimationFrame(frame)
     })()
