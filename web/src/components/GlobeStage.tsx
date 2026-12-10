@@ -50,6 +50,14 @@ const WORLD: [string, number, number, string, string][] = [
   ['Yoel', -82.4, 23.1, 'Chan Chan', 'Buena Vista Social Club'], ['Nikita', 37.6, 55.8, 'Life', 'Zivert'],
   ['Nino', 44.8, 41.7, 'Suliko', 'Nani Bregvadze'], ['Noa', 34.8, 32.1, 'Toy', 'Netta'],
   ['Hamza', 67.0, 24.9, 'Pasoori', 'Ali Sethi'], ['Felix', 16.4, 48.2, 'Rock Me Amadeus', 'Falco'],
+  ['Zoe', -73.9, 40.8, 'Dreams', 'Fleetwood Mac'], ['Ethan', -74.1, 40.6, 'Heat Waves', 'Glass Animals'], ['Mia', -118.3, 34.1, 'Levitating', 'Dua Lipa'],
+  ['Leo', -118.1, 34.0, 'Space Song', 'Beach House'], ['Yuki', 139.8, 35.6, 'Idol', 'YOASOBI'], ['Ren', 139.6, 35.8, 'Pretender', 'Official HIGE DANdism'],
+  ['Bruno', -46.7, -23.6, 'Ai Se Eu Te Pego', 'Michel Teló'], ['Rafa', -46.5, -23.4, 'Mas Que Nada', 'Sergio Mendes'], ['Anil', 72.8, 19.2, 'Kesariya', 'Arijit Singh'],
+  ['Sana', 73.0, 19.0, 'Chaiyya Chaiyya', 'Sukhwinder Singh'], ['Tunde', 3.5, 6.6, 'Last Last', 'Burna Boy'], ['Ife', 3.3, 6.4, 'Calm Down', 'Rema'],
+  ['Zoe', -73.9, 40.8, 'Dreams', 'Fleetwood Mac'], ['Ethan', -74.1, 40.6, 'Heat Waves', 'Glass Animals'], ['Mia', -118.3, 34.1, 'Levitating', 'Dua Lipa'],
+  ['Leo', -118.1, 34.0, 'Space Song', 'Beach House'], ['Yuki', 139.8, 35.6, 'Idol', 'YOASOBI'], ['Ren', 139.6, 35.8, 'Pretender', 'Official HIGE DANdism'],
+  ['Bruno', -46.7, -23.6, 'Ai Se Eu Te Pego', 'Michel Teló'], ['Rafa', -46.5, -23.4, 'Mas Que Nada', 'Sergio Mendes'], ['Anil', 72.8, 19.2, 'Kesariya', 'Arijit Singh'],
+  ['Sana', 73.0, 19.0, 'Chaiyya Chaiyya', 'Sukhwinder Singh'], ['Tunde', 3.5, 6.6, 'Last Last', 'Burna Boy'], ['Ife', 3.3, 6.4, 'Calm Down', 'Rema'],
 ]
 const WORLD_PINS: Pin[] = WORLD.map(([name, lng, lat, song, artist], i) => ({
   img: `/avatars/u${i % 5}.jpg`, lng, lat, hue: (i * 37) % 360, song, artist, name,
@@ -162,11 +170,12 @@ export default function GlobeStage({ hero }: { hero: ReactNode }) {
         const el = document.createElement('div')
         el.className = 'gs-pin'
         el.style.setProperty('--h', String(p.hue))
-        el.innerHTML = `<img class="gs-av" src="${p.img}" alt="" width="44" height="44"><span class="gs-name">${p.name}</span><span class="gs-tip"><b>${p.song}</b>${p.artist}</span>`
+        el.innerHTML = `<div class="gs-in"><div class="gs-ava"><img class="gs-av" src="${p.img}" alt="" width="44" height="44"><b class="gs-badge"></b></div><span class="gs-name">${p.name}</span><span class="gs-tip"><b>${p.song}</b>${p.artist}</span></div>`
         markers.push(new mapboxgl.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(m))
       }
 
       let spin = 20
+      let tick = 0
       let last = performance.now()
       const target = { lng: 10, lat: 49, zoom: 4.1, pitch: 48, bearing: -8 }
 
@@ -203,11 +212,53 @@ export default function GlobeStage({ hero }: { hero: ReactNode }) {
         if (hintRef.current) hintRef.current.style.opacity = String(1 - smooth(0.02, 0.1, p))
         // listeners appear one by one while the globe spins, then grow as the camera pulls in
         const grow = 0.5 + 0.5 * phase
+        // group nearby listeners like the app does: lead avatar + "+N" badge + "Name + N others"
+        if (++tick % 4 === 0) {
+          const R = 62 * grow
+          const rad = Math.PI / 180
+          const facing = (p: Pin) => {
+            const dl = (p.lng - lng) * rad
+            return Math.sin(lat * rad) * Math.sin(p.lat * rad) + Math.cos(lat * rad) * Math.cos(p.lat * rad) * Math.cos(dl) > 0.12
+          }
+          const pts = PINS.map((pin) => (facing(pin) ? m.project([pin.lng, pin.lat]) : null))
+          const lead = new Array<number>(PINS.length).fill(-1)
+          const size = new Array<number>(PINS.length).fill(0)
+          for (let i = 0; i < PINS.length; i++) {
+            const a = pts[i]
+            if (!a || lead[i] >= 0) continue
+            lead[i] = i
+            size[i] = 1
+            for (let j = i + 1; j < PINS.length; j++) {
+              const b = pts[j]
+              if (!b || lead[j] >= 0) continue
+              if (Math.hypot(a.x - b.x, a.y - b.y) < R) {
+                lead[j] = i
+                size[i]++
+              }
+            }
+          }
+          markers.forEach((mk, i) => {
+            const inner = mk.getElement().firstElementChild as HTMLElement | null
+            if (!inner) return
+            const hidden = lead[i] >= 0 && lead[i] !== i
+            const n = lead[i] === i ? size[i] : 1
+            const sig = hidden ? 'h' : String(n)
+            if (inner.dataset.sig === sig) return
+            inner.dataset.sig = sig
+            inner.classList.toggle('gs-hide', hidden)
+            inner.classList.toggle('gs-grp', n > 1)
+            const badge = inner.querySelector('.gs-badge')
+            const name = inner.querySelector('.gs-name')
+            if (badge) badge.textContent = n > 1 ? `+${n - 1}` : ''
+            if (name) name.textContent = n > 1 ? `${PINS[i].name} + ${n - 1} other${n > 2 ? 's' : ''}` : PINS[i].name
+          })
+        }
         markers.forEach((mk, i) => {
           const start = 0.02 + ((i * 7) % markers.length) / markers.length * 0.3
-          const el = mk.getElement()
-          el.style.opacity = String(smooth(start, start + 0.05, p))
-          el.style.setProperty('--s', String(grow))
+          const inner = mk.getElement().firstElementChild as HTMLElement | null
+          if (!inner) return
+          inner.style.setProperty('--o', String(smooth(start, start + 0.05, p)))
+          inner.style.setProperty('--s', String(grow))
         })
       }
       raf = requestAnimationFrame(frame)
