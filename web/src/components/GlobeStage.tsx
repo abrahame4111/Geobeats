@@ -15,14 +15,46 @@ const PALETTE = {
 const TOKEN = ((import.meta.env.VITE_MAPBOX_TOKEN as string | undefined) ?? '').replace(/[^\x21-\x7e]/g, '') || undefined
 
 // demo listeners: AI-generated portraits, not real users
-type Pin = { img: string; lng: number; lat: number; hue: number; song: string; artist: string }
-const PINS: Pin[] = [
-  { img: '/avatars/u0.jpg', lng: -0.12, lat: 51.5, hue: 290, song: 'Midnight City', artist: 'M83' },
-  { img: '/avatars/u3.jpg', lng: 13.4, lat: 52.52, hue: 330, song: 'Sunset Lover', artist: 'Petit Biscuit' },
-  { img: '/avatars/u2.jpg', lng: 2.35, lat: 48.85, hue: 200, song: 'Genesis', artist: 'Grimes' },
-  { img: '/avatars/u1.jpg', lng: 18.07, lat: 59.33, hue: 270, song: 'Dancing On My Own', artist: 'Robyn' },
-  { img: '/avatars/u4.jpg', lng: 12.5, lat: 41.9, hue: 180, song: 'Redbone', artist: 'Childish Gambino' },
+type Pin = { img: string; lng: number; lat: number; hue: number; song: string; artist: string; name: string }
+const HERO_PINS: Pin[] = [
+  { img: '/avatars/u0.jpg', lng: -0.12, lat: 51.5, hue: 290, song: 'Midnight City', artist: 'M83', name: 'Maya' },
+  { img: '/avatars/u3.jpg', lng: 13.4, lat: 52.52, hue: 330, song: 'Sunset Lover', artist: 'Petit Biscuit', name: 'Jonas' },
+  { img: '/avatars/u2.jpg', lng: 2.35, lat: 48.85, hue: 200, song: 'Genesis', artist: 'Grimes', name: 'Camille' },
+  { img: '/avatars/u1.jpg', lng: 18.07, lat: 59.33, hue: 270, song: 'Dancing On My Own', artist: 'Robyn', name: 'Elin' },
+  { img: '/avatars/u4.jpg', lng: 12.5, lat: 41.9, hue: 180, song: 'Redbone', artist: 'Childish Gambino', name: 'Luca' },
 ]
+
+// 48 more demo listeners around the world: [name, lng, lat, song, artist]. Avatars cycle through the five portraits.
+const WORLD: [string, number, number, string, string][] = [
+  ['Noah', -74.0, 40.7, 'Electric Feel', 'MGMT'], ['Ava', -118.2, 34.05, 'Ribs', 'Lorde'],
+  ['Diego', -99.1, 19.4, 'Safaera', 'Bad Bunny'], ['Valentina', -74.1, 4.7, 'Hawai', 'Maluma'],
+  ['Mateo', -77.0, -12.0, 'Bailando', 'Enrique Iglesias'], ['Beatriz', -46.6, -23.5, 'Garota de Ipanema', 'Stan Getz'],
+  ['Lucas', -58.4, -34.6, 'De Música Ligera', 'Soda Stereo'], ['Camila', -70.7, -33.4, 'Tren al Sur', 'Los Prisioneros'],
+  ['Emma', -79.4, 43.7, 'Blinding Lights', 'The Weeknd'], ['Liam', -123.1, 49.3, 'Take Me Out', 'Franz Ferdinand'],
+  ['Katla', -21.9, 64.1, 'Svefn-g-englar', 'Sigur Rós'], ['Aoife', -6.3, 53.3, 'Linger', 'The Cranberries'],
+  ['Inês', -9.1, 38.7, 'Ó Gente da Minha Terra', 'Mariza'], ['Pablo', -3.7, 40.4, 'La Camisa Negra', 'Juanes'],
+  ['Sanne', 4.9, 52.4, 'Titanium', 'David Guetta'], ['Astrid', 10.7, 59.9, 'Dancing Queen', 'ABBA'],
+  ['Kasia', 21.0, 52.2, 'Tyle słońca w całym mieście', 'Anna Jantar'], ['Eleni', 23.7, 38.0, 'My Number One', 'Helena Paparizou'],
+  ['Emre', 29.0, 41.0, 'Kuzu Kuzu', 'Tarkan'], ['Layla', 31.2, 30.0, 'Tamally Maak', 'Amr Diab'],
+  ['Chidi', 3.4, 6.5, 'Essence', 'Wizkid'], ['Wanjiru', 36.8, -1.3, 'Suzanna', 'Sauti Sol'],
+  ['Thando', 18.4, -33.9, 'Jerusalema', 'Master KG'], ['Yasmine', -7.6, 33.6, 'Lm3allem', 'Saad Lamjarred'],
+  ['Omar', 55.3, 25.2, 'Habibi Ya Nour El Ain', 'Amr Diab'], ['Priya', 72.9, 19.1, 'Kun Faya Kun', 'A. R. Rahman'],
+  ['Arjun', 77.2, 28.6, 'Tum Hi Ho', 'Arijit Singh'], ['Ploy', 100.5, 13.8, 'LALISA', 'LISA'],
+  ['Wei', 103.8, 1.35, 'Love Story', 'Taylor Swift'], ['Putri', 106.8, -6.2, 'Lathi', 'Weird Genius'],
+  ['Joy', 121.0, 14.6, 'Mundo', 'IV of Spades'], ['Mei', 114.2, 22.3, 'Light Years Away', 'G.E.M.'],
+  ['Jiwoo', 127.0, 37.6, 'Dynamite', 'BTS'], ['Haru', 139.7, 35.7, 'Plastic Love', 'Mariya Takeuchi'],
+  ['Sora', 135.5, 34.7, 'Lemon', 'Kenshi Yonezu'], ['Lin', 121.5, 31.2, 'Qilixiang', 'Jay Chou'],
+  ['Jack', 151.2, -33.9, 'The Less I Know the Better', 'Tame Impala'], ['Chloe', 145.0, -37.8, 'Pursuit of Happiness', 'Kid Cudi'],
+  ['Aroha', 174.8, -36.8, 'Royals', 'Lorde'], ['Kai', -157.9, 21.3, 'Somewhere Over the Rainbow', 'Israel Kamakawiwoʻole'],
+  ['Jordan', -87.6, 41.9, 'Closer', 'Kings of Leon'], ['Sofia', -80.2, 25.8, 'Danza Kuduro', 'Don Omar'],
+  ['Yoel', -82.4, 23.1, 'Chan Chan', 'Buena Vista Social Club'], ['Nikita', 37.6, 55.8, 'Life', 'Zivert'],
+  ['Nino', 44.8, 41.7, 'Suliko', 'Nani Bregvadze'], ['Noa', 34.8, 32.1, 'Toy', 'Netta'],
+  ['Hamza', 67.0, 24.9, 'Pasoori', 'Ali Sethi'], ['Felix', 16.4, 48.2, 'Rock Me Amadeus', 'Falco'],
+]
+const WORLD_PINS: Pin[] = WORLD.map(([name, lng, lat, song, artist], i) => ({
+  img: `/avatars/u${i % 5}.jpg`, lng, lat, hue: (i * 37) % 360, song, artist, name,
+}))
+const PINS: Pin[] = [...HERO_PINS, ...WORLD_PINS]
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const smooth = (a: number, b: number, v: number) => {
@@ -130,7 +162,7 @@ export default function GlobeStage({ hero }: { hero: ReactNode }) {
         const el = document.createElement('div')
         el.className = 'gs-pin'
         el.style.setProperty('--h', String(p.hue))
-        el.innerHTML = `<img class="gs-av" src="${p.img}" alt="" width="44" height="44"><span class="gs-tip"><b>${p.song}</b>${p.artist}</span>`
+        el.innerHTML = `<img class="gs-av" src="${p.img}" alt="" width="44" height="44"><span class="gs-name">${p.name}</span><span class="gs-tip"><b>${p.song}</b>${p.artist}</span>`
         markers.push(new mapboxgl.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(m))
       }
 
@@ -206,13 +238,13 @@ export default function GlobeStage({ hero }: { hero: ReactNode }) {
                 <li key={p.song}>
                   <img className="gs-av sm" src={p.img} alt="" width="38" height="38" style={{ ['--h' as string]: p.hue }} />
                   <div>
-                    <b>{p.song}</b>
-                    <small>{p.artist}</small>
+                    <b>{p.song} · {p.artist}</b>
+                    <small>{p.name}</small>
                   </div>
                 </li>
               ))}
             </ul>
-            <p className="gs-soon">More live info on this map is coming soon.</p>
+            <p className="gs-soon">Tap the mic to start your own live radio station.</p>
           </aside>
         </div>
       </div>

@@ -148,6 +148,11 @@ export default function App() {
               <p className="lead">
                 See where your friends are and what they are playing on Spotify. Tap a pin, hear what they hear, or start your own live radio station. On your phone and on your wrist.
               </p>
+              <a className="radio-pill" href="#radio">
+                <i aria-hidden="true" />
+                <b>NEW · RADIO</b>
+                <span>Start your own station and go live from your phone</span>
+              </a>
               <div className="cta">
                 <Magnet padding={60} magnetStrength={3}>
                   <StarBorder as="a" href={BETA} color="#ff00aa" trailColor="#00e5ff" duration={5} thickness={2} radius={999} className="star-btn">

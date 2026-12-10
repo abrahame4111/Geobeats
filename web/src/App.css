@@ -105,6 +105,15 @@ main, .footer { position: relative; z-index: 1; }
   color: #d8cdea;
 }
 .lead.small { font-size: 17px; margin-left: auto; margin-right: auto; text-align: center; }
+.radio-pill {
+  display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+  margin: -6px 0 26px; padding: 8px 16px; border-radius: 999px; text-decoration: none;
+  background: rgba(229, 23, 63, 0.12); border: 1px solid rgba(255, 107, 136, 0.45);
+  font-size: 13.5px; color: #f3e9ff; transition: background 0.2s, border-color 0.2s;
+}
+.radio-pill:hover { background: rgba(229, 23, 63, 0.22); border-color: #ff6b88; }
+.radio-pill i { width: 8px; height: 8px; border-radius: 50%; background: #ff2d57; box-shadow: 0 0 10px #ff2d57; animation: gs-pulse 1.4s infinite; }
+.radio-pill b { font-size: 11px; letter-spacing: 0.18em; color: #ff8aa1; }
 .cta { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .cta.center { justify-content: center; margin-top: 32px; }
 .fine { margin-top: 22px; font-size: 13px; color: #9a8db3; }
